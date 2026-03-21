@@ -1,0 +1,3692 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kanata · Résultats Électoraux — TEHONET</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- Firebase v9 compat (CDN) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@300;400;500;600&display=swap');
+
+  /* ════════════════════════════════════════
+     TEHONET DARK (default)
+  ════════════════════════════════════════ */
+  :root {
+    /* Surfaces */
+    --bg:      #06080d;
+    --bg2:     #0c0f18;
+    --bg3:     #111520;
+    --bg4:     #161b28;
+
+    /* Borders */
+    --border:  #1e2436;
+    --border2: #262e42;
+
+    /* Text */
+    --text:    #e2e8f0;
+    --text2:   #7a8aaa;
+    --text3:   #3d4a62;
+
+    /* Brand — TEHONET blue */
+    --accent:  #1240a8;
+    --accent2: #1a52d4;
+    --accent3: #2563f0;
+    --accent-glow: rgba(37,99,240,.18);
+
+    /* Data colours */
+    --red:     #e03c3c;
+    --green:   #22c66a;
+    --amber:   #f0a832;
+    --teal:    #18c8c0;
+
+    /* Legacy aliases (used throughout JS-generated HTML) */
+    --gold:    #1a52d4;
+    --gold2:   #2563f0;
+    --blue:    #2563f0;
+
+    /* Typography */
+    --mono:  'Space Mono', monospace;
+    --sans:  'Inter', sans-serif;
+    --serif: 'Source Serif 4', serif;
+  }
+
+  /* ════════════════════════════════════════
+     TEHONET LIGHT
+  ════════════════════════════════════════ */
+  body.theme-light {
+    --bg:      #f0f4fa;
+    --bg2:     #ffffff;
+    --bg3:     #e6ecf6;
+    --bg4:     #dce4f2;
+    --border:  #c8d4e8;
+    --border2: #aebdd8;
+    --text:    #0d1624;
+    --text2:   #3d5080;
+    --text3:   #8898bb;
+    --accent:  #1240a8;
+    --accent2: #1a52d4;
+    --accent3: #2563f0;
+    --accent-glow: rgba(37,99,240,.10);
+    --red:     #c42828;
+    --green:   #167a40;
+    --amber:   #b87010;
+    --teal:    #0e8880;
+    --gold:    #1a52d4;
+    --gold2:   #2563f0;
+    --blue:    #2563f0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  #header {
+    background: var(--accent);
+    border-bottom: 3px solid var(--accent3);
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    height: 58px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  /* TEHONET wordmark area */
+  .tehonet-brand {
+    display: flex; align-items: center; gap: 12px;
+    text-decoration: none; flex-shrink: 0;
+  }
+  .tehonet-logo-mark {
+    width: 32px; height: 32px; flex-shrink: 0;
+  }
+  .tehonet-wordmark {
+    font-family: var(--mono);
+    font-size: 15px; font-weight: 700;
+    color: #ffffff;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .header-product-name {
+    font-family: var(--sans);
+    font-size: 12px;
+    color: rgba(255,255,255,.55);
+    font-weight: 400;
+    letter-spacing: .02em;
+    padding-left: 12px;
+    border-left: 1px solid rgba(255,255,255,.2);
+    white-space: nowrap;
+  }
+
+  .header-sep { width: 1px; height: 30px; background: rgba(255,255,255,.15); }
+
+  .instance-bar {
+    display: flex; align-items: center; gap: 6px; flex: 1;
+    overflow-x: auto; padding-bottom: 2px;
+  }
+  .instance-tab {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.15);
+    color: rgba(255,255,255,.7);
+    padding: 4px 14px; border-radius: 3px;
+    cursor: pointer; white-space: nowrap;
+    font-family: var(--mono); font-size: 11px;
+    transition: all .15s; user-select: none;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .instance-tab:hover { background: rgba(255,255,255,.15); color: #fff; }
+  .instance-tab.active {
+    background: rgba(255,255,255,.22);
+    border-color: rgba(255,255,255,.5);
+    color: #ffffff; font-weight: 700;
+  }
+  .instance-tab .del-inst { color: rgba(255,255,255,.35); font-size: 10px; margin-left: 2px; }
+  .instance-tab .del-inst:hover { color: #ff6b6b; }
+
+  .btn-new-inst {
+    background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.2);
+    color: rgba(255,255,255,.75); padding: 4px 12px;
+    border-radius: 3px; cursor: pointer;
+    font-family: var(--mono); font-size: 11px;
+    white-space: nowrap; transition: all .15s;
+  }
+  .btn-new-inst:hover { background: rgba(255,255,255,.2); color: #fff; border-color: rgba(255,255,255,.4); }
+
+  /* ── LAYOUT ── */
+  #app { display: flex; height: calc(100vh - 58px); }
+  #sidebar {
+    width: 216px; min-width: 216px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow-y: auto;
+  }
+
+  /* Sidebar brand strip */
+  .sidebar-brand {
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sidebar-brand-text {
+    font-family: var(--mono); font-size: 10px;
+    font-weight: 700; color: var(--accent2);
+    letter-spacing: .1em; text-transform: uppercase;
+  }
+
+  .nav-section {
+    padding: 16px 18px 6px;
+    color: var(--text3); font-size: 9px;
+    letter-spacing: .14em; text-transform: uppercase;
+    font-family: var(--mono); font-weight: 700;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 18px; cursor: pointer; color: var(--text2);
+    transition: all .1s; border-left: 3px solid transparent;
+    font-size: 12.5px; font-family: var(--sans);
+  }
+  .nav-item:hover { color: var(--text); background: var(--bg3); }
+  .nav-item.active {
+    color: var(--accent3); border-left-color: var(--accent3);
+    background: var(--accent-glow); font-weight: 500;
+  }
+  .nav-item .ico { font-size: 13px; width: 16px; text-align: center; opacity: .7; }
+
+  #main {
+    flex: 1; overflow-y: auto; padding: 24px 28px;
+    display: flex; flex-direction: column; gap: 20px;
+    background: var(--bg);
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .card-header {
+    padding: 13px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg3);
+    border-radius: 6px 6px 0 0;
+  }
+  .card-title {
+    font-family: var(--serif);
+    font-size: 16px; font-weight: 600;
+    color: var(--text);
+    letter-spacing: -.01em;
+  }
+  .card-body { padding: 20px; }
+
+  /* Page section heading — editorial style */
+  .page-heading {
+    font-family: var(--serif);
+    font-size: 22px; font-weight: 300;
+    color: var(--text);
+    letter-spacing: -.02em;
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 8px; margin-bottom: 20px;
+  }
+  .page-heading strong { font-weight: 700; color: var(--accent3); }
+
+  /* ── BUTTONS ── */
+  .btn {
+    padding: 6px 14px; border-radius: 3px;
+    border: 1px solid var(--border2);
+    background: var(--bg3); color: var(--text);
+    cursor: pointer; font-family: var(--sans);
+    font-size: 12px; font-weight: 500;
+    transition: all .15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { border-color: var(--accent3); color: var(--accent3); background: var(--accent-glow); }
+  .btn-primary {
+    background: var(--accent); border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+  .btn-danger { border-color: var(--red); color: var(--red); }
+  .btn-danger:hover { background: rgba(224,60,60,.12); }
+  .btn-sm { padding: 3px 10px; font-size: 11px; }
+  .btn-export { border-color: var(--teal); color: var(--teal); }
+  .btn-export:hover { background: rgba(24,200,192,.1); }
+
+  /* ── FORMS ── */
+  input, select, textarea {
+    background: var(--bg3); border: 1px solid var(--border2);
+    color: var(--text); padding: 7px 11px; border-radius: 3px;
+    font-family: var(--sans); font-size: 13px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent3);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  input[type=color] { padding: 2px; width: 38px; height: 30px; cursor: pointer; }
+  label { color: var(--text2); font-size: 11px; font-weight: 500; margin-bottom: 4px; display: block; letter-spacing: .02em; text-transform: uppercase; }
+  .form-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
+  .form-group { display: flex; flex-direction: column; }
+
+  /* ── TABLES ── */
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; padding: 8px 12px;
+    color: var(--text3); font-family: var(--mono);
+    font-size: 9.5px; letter-spacing: .08em;
+    text-transform: uppercase; border-bottom: 2px solid var(--border);
+    font-weight: 400;
+  }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); color: var(--text2); font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--accent-glow); }
+  tfoot td { background: var(--bg3); font-family: var(--mono); font-size: 11px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+  /* ── HEMICYCLE ── */
+  .hemicycle-container {
+    display: block;
+    width: 100%;
+    margin: 12px 0;
+  }
+  .hemicycle-container svg {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto;
+  }
+  .hemicycle-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; justify-content: center; }
+  .leg-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); font-family: var(--mono); }
+
+  /* ── GRID ── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+
+  /* ── STAT BOXES ── */
+  .stat-box {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 4px; padding: 16px 20px;
+  }
+  .stat-val { font-family: var(--mono); font-size: 28px; color: var(--accent3); font-weight: 700; }
+  .stat-lbl { color: var(--text3); font-size: 11px; margin-top: 4px; font-family: var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 2px;
+    font-size: 10px; font-family: var(--mono); border: 1px solid;
+  }
+
+  /* ── BAR ── */
+  .bar-row { margin-bottom: 10px; }
+  .bar-label { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px; color: var(--text2); font-family: var(--sans); }
+  .bar-track { height: 6px; background: var(--bg4); border-radius: 2px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 2px; transition: width .4s; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.75);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999; padding: 24px;
+    backdrop-filter: blur(2px);
+  }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-top: 3px solid var(--accent3);
+    border-radius: 6px; width: 100%; max-width: 700px;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-header {
+    padding: 14px 22px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; background: var(--bg2); z-index: 1;
+  }
+  .modal-title { font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--text); }
+  .modal-close { cursor: pointer; color: var(--text3); font-size: 20px; line-height: 1; transition: color .15s; }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 22px; }
+
+  /* ── PRESIDENTIAL RESULTS ── */
+  .cand-bar {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 4px; padding: 12px 16px; margin-bottom: 10px;
+  }
+  .cand-bar-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .cand-name { font-family: var(--serif); font-size: 14px; font-weight: 600; }
+  .cand-pct { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 18px; }
+  .tab-btn {
+    padding: 8px 18px; cursor: pointer; color: var(--text3);
+    border-bottom: 3px solid transparent; font-size: 12px; font-weight: 500;
+    transition: all .15s; background: none;
+    border-top: none; border-left: none; border-right: none;
+    font-family: var(--mono); letter-spacing: .04em;
+    margin-bottom: -2px; text-transform: uppercase;
+  }
+  .tab-btn:hover { color: var(--text2); }
+  .tab-btn.active { color: var(--accent3); border-bottom-color: var(--accent3); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── RANGE ── */
+  input[type=range] { accent-color: var(--accent3); cursor: pointer; width: 100%; }
+
+  /* ── EMPTY STATE ── */
+  .empty { color: var(--text3); font-size: 13px; padding: 28px; text-align: center; font-family: var(--mono); }
+
+  /* ── VALIDATION ── */
+  .valid-yes { color: var(--green); }
+  .valid-no  { color: var(--red); }
+
+  /* ── COAL STRIP ── */
+  .coal-strip { height: 3px; border-radius: 2px; margin-bottom: 10px; }
+
+  /* ── MAP GRID ── */
+  .map-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .map-region-cell {
+    border-radius: 4px; padding: 10px 12px; border: 1px solid;
+    font-size: 11px; font-family: var(--mono);
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── INFO PILL ── */
+  .info-pill {
+    background: rgba(37,99,240,.08);
+    border: 1px solid rgba(37,99,240,.2);
+    border-radius: 4px; padding: 10px 14px;
+    font-size: 12px; color: var(--text2); margin-bottom: 14px;
+    font-family: var(--sans);
+  }
+  .info-pill strong { color: var(--accent3); }
+
+  /* ── FIREBASE SYNC ── */
+  #syncStatus {
+    display: flex; align-items: center; gap: 5px;
+    font-family: var(--mono); font-size: 9px;
+    letter-spacing: .06em; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 3px;
+    border: 1px solid rgba(255,255,255,.15);
+    white-space: nowrap; transition: all .3s;
+    color: rgba(255,255,255,.55);
+  }
+  #syncStatus.synced  { color: rgba(255,255,255,.7); border-color: rgba(255,255,255,.25); }
+  #syncStatus.syncing { color: #fff; border-color: rgba(255,255,255,.4); }
+  #syncStatus.offline { color: rgba(255,255,255,.4); }
+  #syncStatus.error   { color: #ff8888; border-color: rgba(255,100,100,.4); }
+  #syncStatus .sync-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  #syncStatus.syncing .sync-dot { animation: pulse .8s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── FIREBASE CONFIG BOX ── */
+  .firebase-config-box {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 4px; padding: 16px; margin-bottom: 16px;
+  }
+  .firebase-config-box textarea {
+    width: 100%; min-height: 160px; font-family: var(--mono);
+    font-size: 11px; resize: vertical;
+  }
+
+  /* ── THEME TOGGLE ── */
+  #themeToggle {
+    background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.2);
+    color: rgba(255,255,255,.7);
+    padding: 4px 10px; border-radius: 3px;
+    cursor: pointer; font-family: var(--mono);
+    font-size: 10px; letter-spacing: .05em;
+    text-transform: uppercase;
+    line-height: 1; transition: all .2s;
+    white-space: nowrap; display: flex; align-items: center; gap: 5px;
+  }
+  #themeToggle:hover { background: rgba(255,255,255,.2); color: #fff; }
+
+  /* ── READ-ONLY MODE ── */
+  body.read-only .btn,
+  body.read-only .btn-primary,
+  body.read-only .btn-export,
+  body.read-only .btn-new-inst:not(#visitBadge),
+  body.read-only label.btn-new-inst,
+  body.read-only label.btn-export,
+  body.read-only .del-inst,
+  body.read-only #nav-export { display: none !important; }
+
+  /* ── BADGES ── */
+  #visitBadge {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.2);
+    color: rgba(255,255,255,.7);
+    padding: 3px 10px; border-radius: 3px;
+    font-size: 10px; font-family: var(--mono);
+    letter-spacing: .05em; text-transform: uppercase;
+    white-space: nowrap;
+  }
+  #adminBadge {
+    background: rgba(34,198,106,.12);
+    border: 1px solid rgba(34,198,106,.3);
+    color: #22c66a;
+    padding: 3px 10px; border-radius: 3px;
+    font-size: 10px; font-family: var(--mono);
+    letter-spacing: .05em; text-transform: uppercase;
+    white-space: nowrap; cursor: pointer;
+  }
+  #adminBadge:hover { background: rgba(34,198,106,.22); }
+
+  /* ── LOGIN SCREEN ── */
+  #loginScreen {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999; font-family: var(--sans);
+  }
+  #loginScreen.hidden { display: none; }
+
+  .login-box {
+    width: 440px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-top: 4px solid var(--accent3);
+    border-radius: 6px; overflow: hidden;
+    box-shadow: 0 32px 80px rgba(0,0,0,.5);
+  }
+
+  .login-crest {
+    background: var(--accent);
+    padding: 32px 32px 24px;
+    display: flex; align-items: center; gap: 18px;
+  }
+  .login-crest-logo { width: 52px; height: 52px; flex-shrink: 0; }
+  .login-crest-text {}
+  .login-crest-brand {
+    font-family: var(--mono); font-size: 18px; font-weight: 700;
+    color: #fff; letter-spacing: .08em; text-transform: uppercase;
+  }
+  .login-crest-sub {
+    font-family: var(--sans); font-size: 12px;
+    color: rgba(255,255,255,.6); margin-top: 2px;
+  }
+
+  .login-body { padding: 28px 32px 32px; }
+  .login-tab-row {
+    display: flex; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+  }
+  .login-tab {
+    flex: 1; text-align: center; padding: 9px;
+    cursor: pointer; font-size: 11px; font-family: var(--mono);
+    letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text3); border-bottom: 2px solid transparent;
+    margin-bottom: -1px; transition: all .15s;
+  }
+  .login-tab:hover { color: var(--text2); }
+  .login-tab.active { color: var(--accent3); border-bottom-color: var(--accent3); }
+
+  .login-panel { display: none; }
+  .login-panel.active { display: block; }
+
+  .login-field { margin-bottom: 14px; }
+  .login-field label {
+    color: var(--text3); font-size: 10px; font-family: var(--mono);
+    letter-spacing: .1em; text-transform: uppercase;
+    margin-bottom: 6px; display: block; font-weight: 700;
+  }
+  .login-field input {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border2);
+    color: var(--text); padding: 10px 13px; border-radius: 4px;
+    font-size: 13px; font-family: var(--sans); outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .login-field input:focus {
+    border-color: var(--accent3);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .login-error {
+    background: rgba(224,60,60,.1); border: 1px solid rgba(224,60,60,.3);
+    border-radius: 3px; padding: 8px 12px;
+    color: var(--red); font-size: 12px; margin-bottom: 14px; display: none;
+  }
+  .login-error.visible { display: block; }
+  .btn-login {
+    width: 100%; padding: 11px;
+    background: var(--accent); border: none; border-radius: 4px;
+    color: #fff; font-size: 13px; font-family: var(--mono);
+    font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    cursor: pointer; transition: background .15s;
+  }
+  .btn-login:hover { background: var(--accent2); }
+  .btn-login:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-visit {
+    width: 100%; padding: 10px; background: transparent;
+    border: 1px solid var(--border2); border-radius: 4px;
+    color: var(--text3); font-size: 12px; font-family: var(--mono);
+    letter-spacing: .04em; text-transform: uppercase;
+    cursor: pointer; transition: all .15s; margin-top: 10px;
+  }
+  .btn-visit:hover { color: var(--text2); border-color: var(--border2); }
+  .visitor-note {
+    color: var(--text3); font-size: 12px; line-height: 1.6;
+    margin-bottom: 18px;
+  }
+
+  /* ── LIGHT THEME SPECIFIC FIXES ── */
+  body.theme-light #header { background: var(--accent); }
+  body.theme-light #sidebar { background: #f7f9fd; border-right-color: var(--border); }
+  body.theme-light .nav-item:hover { background: var(--bg3); }
+  body.theme-light .nav-item.active { background: rgba(37,99,240,.07); }
+  body.theme-light .card { box-shadow: 0 1px 4px rgba(18,64,168,.06); }
+  body.theme-light .btn { background: #fff; color: var(--text); border-color: var(--border2); }
+  body.theme-light .btn:hover { background: var(--accent-glow); color: var(--accent3); border-color: var(--accent3); }
+  body.theme-light .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  body.theme-light .btn-primary:hover { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+  body.theme-light .btn-danger { background: #fff; border-color: var(--red); color: var(--red); }
+  body.theme-light .btn-export { background: #fff; border-color: var(--teal); color: var(--teal); }
+  body.theme-light .btn-sm { background: inherit; }
+  body.theme-light .instance-tab { background: rgba(255,255,255,.1); }
+  body.theme-light .instance-tab.active { background: rgba(255,255,255,.25); }
+  body.theme-light tr:hover td { background: rgba(37,99,240,.04); }
+  body.theme-light input, body.theme-light select, body.theme-light textarea { background: #fff; }
+  body.theme-light .modal { box-shadow: 0 24px 60px rgba(18,64,168,.15); }
+  body.theme-light .login-box { box-shadow: 0 24px 60px rgba(18,64,168,.2); }
+  body.theme-light .bar-track { background: var(--bg3); }
+  body.theme-light #syncStatus { color: rgba(255,255,255,.7); }
+  body.theme-light .btn-new-inst { color: rgba(255,255,255,.75); }
+  body.theme-light #adminBadge { color: #167a40; background: rgba(22,122,64,.1); border-color: rgba(22,122,64,.3); }
+  body.theme-light #visitBadge { color: rgba(255,255,255,.8); }
+
+  /* ── TRANSITIONS ── */
+  body, #sidebar, .card, .card-header, .stat-box, .nav-item,
+  .modal, .modal-header, .cand-bar, input, select, textarea,
+  .btn, .instance-tab, .bar-track, #loginScreen, .login-box {
+    transition: background-color .22s, border-color .22s, color .22s;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN SCREEN ══════════════════════════════════════════════════ -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-crest">
+      <!-- TEHONET real logo — white on transparent -->
+      <svg class="login-crest-logo" viewBox="191 53 321 321" xmlns="http://www.w3.org/2000/svg">
+        <g opacity="0.9">
+          <path d="M191.285 361.359C191.734 357.316 192.484 355.367 192.484 355.367C192.484 355.367 193.457 352.898 194.43 351.176C195.93 348.328 198.55 343.461 201.246 340.094C203.941 336.723 207.309 334.027 210.531 330.957C213.824 327.738 217.57 324.52 220.863 321.223C223.934 318.078 226.328 314.859 229.473 311.715C232.918 308.195 237.637 305.051 240.93 301.23C244.074 297.563 246.844 293.52 248.793 289.176C250.738 284.832 251.34 279.816 252.387 275.176C253.434 270.605 254.109 266.113 255.082 261.77C256.129 257.504 257.254 253.609 258.375 249.266C259.648 244.473 261.223 239.234 262.496 234.367C263.691 229.723 264.59 225.379 265.863 220.813C267.285 216.098 268.934 211.152 270.656 206.512C272.23 202.168 273.875 197.977 275.672 193.855C277.469 189.813 279.191 185.922 281.363 182.102C283.609 178.207 286.082 174.313 289.078 170.57C292.297 166.602 296.488 162.41 300.234 158.965C303.754 155.82 307.27 153.5 310.789 150.578C314.535 147.582 318.129 144.363 321.949 141.441C325.84 138.449 329.883 135.977 333.852 132.832C338.047 129.387 341.414 123.621 346.434 121.375C351.598 119.129 360.211 122.348 364.551 119.805C368.148 117.707 368.82 112.539 371.59 109.172C374.66 105.578 379.004 102.656 382.297 99.137C385.52 95.77 388.063 91.727 391.133 88.504C394.203 85.285 397.348 82.59 400.719 79.746C404.238 76.75 407.98 73.68 412.023 71.059C416.145 68.363 420.711 65.742 425.277 63.871C429.77 62.074 434.637 60.875 439.207 59.902C443.547 59.004 447.668 58.703 452.008 58.105C456.578 57.582 461.367 57.055 466.012 56.531C470.578 55.934 474.996 55.258 479.488 54.809C483.98 54.285 488.473 53.09 492.969 53.688C497.609 54.285 503.676 55.633 506.82 58.703C509.816 61.625 510.938 66.867 511.613 71.434C512.285 76.523 510.488 82.891 510.266 88.055C510.188 92.699 510.715 96.367 510.488 101.086C510.266 106.699 509.367 113.813 508.691 119.43C508.094 124.148 507.719 128.113 506.668 132.531C505.547 137.176 503.227 142.043 501.879 146.684C500.605 150.953 500.305 155.219 498.809 159.188C497.234 163.234 494.988 166.902 492.742 170.645C490.348 174.613 487.352 178.582 484.656 182.328C482.109 185.922 479.641 189.215 476.867 192.734C474.023 196.328 470.879 200.148 467.734 203.59C464.664 206.961 461.52 210.105 458.449 213.324C455.379 216.469 452.535 219.766 449.387 222.684C446.32 225.531 443.098 227.852 439.656 230.848C435.609 234.215 430.895 238.336 426.852 241.93C423.258 245.223 419.887 248.293 416.668 251.586C413.598 254.656 411.051 257.879 408.055 261.023C405.063 264.168 402.141 267.313 398.848 270.457C395.328 273.828 391.285 277.121 387.613 280.566C383.945 284.16 380.578 288.203 376.758 291.648C372.938 295.09 368.82 298.387 364.703 301.305C360.586 304.078 356.316 306.848 352.047 308.793C348.078 310.59 344.035 311.641 339.918 312.762C335.801 313.887 331.68 314.859 327.34 315.609C322.848 316.43 317.98 317.105 313.41 317.555C309.07 317.93 304.875 317.781 300.605 318.152C296.34 318.453 291.473 318.754 287.652 319.652C284.508 320.324 281.363 321.074 279.191 322.57C277.469 323.77 277.02 325.344 275.375 327.063C273.051 329.684 269.383 333.355 266.238 336.348C263.168 339.27 259.949 342.039 256.73 344.809C253.434 347.656 249.992 350.426 246.621 353.348C243.25 356.266 239.883 359.41 236.586 362.406C233.367 365.402 227.602 370.719 227.078 371.242C227.078 371.242 227.004 371.316 227.004 371.316C226.93 371.316 226.402 371.992 226.328 371.914C226.254 371.914 226.555 371.465 226.402 371.242C225.73 370.344 214.125 369.52 212.477 370.117C212.027 370.27 212.102 370.566 211.805 370.793C211.203 371.242 210.082 371.914 209.105 372.363C208.207 372.738 207.234 373.039 206.188 373.262C205.215 373.414 204.164 373.488 203.117 373.414C202.145 373.34 201.094 373.113 200.121 372.813C199.148 372.516 198.176 372.066 197.352 371.543C196.453 371.016 195.629 370.344 194.957 369.594C194.207 368.844 193.609 368.023 193.082 367.199C192.559 366.301 192.109 365.328 191.813 364.352C191.586 363.379 191.285 361.359 191.285 361.359Z" fill="white"/>
+        </g>
+        <rect x="326.992" y="318.543" width="48.52" height="48.52" rx="3" fill="white"/>
+        <rect x="391.426" y="318.543" width="48.945" height="48.52" rx="3" fill="white"/>
+        <rect x="455.484" y="318.543" width="48.52" height="48.52" rx="3" fill="white"/>
+      </svg>
+      <div class="login-crest-text">
+        <div class="login-crest-brand">Tehonet</div>
+        <div class="login-crest-sub">Kanata · Résultats Électoraux</div>
+      </div>
+    </div>
+    <div class="login-body">
+      <!-- Default: visitor entry -->
+      <div id="panel-visitor-main">
+        <p class="visitor-note">Consultez librement les données électorales du Kanata — résultats, hémicycles, coalitions et gouvernements.</p>
+        <button class="btn-login" onclick="enterVisitorMode()">Accéder aux résultats</button>
+        <div style="text-align:center;margin-top:20px">
+          <span onclick="switchLoginTab('admin')" style="font-family:var(--mono);font-size:10px;color:var(--text3);cursor:pointer;letter-spacing:.06em;text-transform:uppercase;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border2)">Connexion administrateur</span>
+        </div>
+      </div>
+      <!-- Admin panel — hidden by default -->
+      <div id="panel-admin" style="display:none">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;cursor:pointer" onclick="switchLoginTab('visitor')">
+          <span style="color:var(--text3);font-size:12px">←</span>
+          <span style="font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase">Retour</span>
+        </div>
+        <div class="login-error" id="loginError"></div>
+        <div class="login-field">
+          <label>Identifiant</label>
+          <input type="text" id="loginUser" placeholder="Nom d'utilisateur" autocomplete="username">
+        </div>
+        <div class="login-field">
+          <label>Mot de passe</label>
+          <input type="password" id="loginPass" placeholder="••••••••••" autocomplete="current-password">
+        </div>
+        <button class="btn-login" id="loginBtn" onclick="doLogin()">Connexion</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="header">
+  <div class="tehonet-brand">
+    <svg class="tehonet-logo-mark" viewBox="191 53 321 321" xmlns="http://www.w3.org/2000/svg">
+      <g opacity="0.9">
+        <path d="M191.285 361.359C191.734 357.316 192.484 355.367 192.484 355.367C192.484 355.367 193.457 352.898 194.43 351.176C195.93 348.328 198.55 343.461 201.246 340.094C203.941 336.723 207.309 334.027 210.531 330.957C213.824 327.738 217.57 324.52 220.863 321.223C223.934 318.078 226.328 314.859 229.473 311.715C232.918 308.195 237.637 305.051 240.93 301.23C244.074 297.563 246.844 293.52 248.793 289.176C250.738 284.832 251.34 279.816 252.387 275.176C253.434 270.605 254.109 266.113 255.082 261.77C256.129 257.504 257.254 253.609 258.375 249.266C259.648 244.473 261.223 239.234 262.496 234.367C263.691 229.723 264.59 225.379 265.863 220.813C267.285 216.098 268.934 211.152 270.656 206.512C272.23 202.168 273.875 197.977 275.672 193.855C277.469 189.813 279.191 185.922 281.363 182.102C283.609 178.207 286.082 174.313 289.078 170.57C292.297 166.602 296.488 162.41 300.234 158.965C303.754 155.82 307.27 153.5 310.789 150.578C314.535 147.582 318.129 144.363 321.949 141.441C325.84 138.449 329.883 135.977 333.852 132.832C338.047 129.387 341.414 123.621 346.434 121.375C351.598 119.129 360.211 122.348 364.551 119.805C368.148 117.707 368.82 112.539 371.59 109.172C374.66 105.578 379.004 102.656 382.297 99.137C385.52 95.77 388.063 91.727 391.133 88.504C394.203 85.285 397.348 82.59 400.719 79.746C404.238 76.75 407.98 73.68 412.023 71.059C416.145 68.363 420.711 65.742 425.277 63.871C429.77 62.074 434.637 60.875 439.207 59.902C443.547 59.004 447.668 58.703 452.008 58.105C456.578 57.582 461.367 57.055 466.012 56.531C470.578 55.934 474.996 55.258 479.488 54.809C483.98 54.285 488.473 53.09 492.969 53.688C497.609 54.285 503.676 55.633 506.82 58.703C509.816 61.625 510.938 66.867 511.613 71.434C512.285 76.523 510.488 82.891 510.266 88.055C510.188 92.699 510.715 96.367 510.488 101.086C510.266 106.699 509.367 113.813 508.691 119.43C508.094 124.148 507.719 128.113 506.668 132.531C505.547 137.176 503.227 142.043 501.879 146.684C500.605 150.953 500.305 155.219 498.809 159.188C497.234 163.234 494.988 166.902 492.742 170.645C490.348 174.613 487.352 178.582 484.656 182.328C482.109 185.922 479.641 189.215 476.867 192.734C474.023 196.328 470.879 200.148 467.734 203.59C464.664 206.961 461.52 210.105 458.449 213.324C455.379 216.469 452.535 219.766 449.387 222.684C446.32 225.531 443.098 227.852 439.656 230.848C435.609 234.215 430.895 238.336 426.852 241.93C423.258 245.223 419.887 248.293 416.668 251.586C413.598 254.656 411.051 257.879 408.055 261.023C405.063 264.168 402.141 267.313 398.848 270.457C395.328 273.828 391.285 277.121 387.613 280.566C383.945 284.16 380.578 288.203 376.758 291.648C372.938 295.09 368.82 298.387 364.703 301.305C360.586 304.078 356.316 306.848 352.047 308.793C348.078 310.59 344.035 311.641 339.918 312.762C335.801 313.887 331.68 314.859 327.34 315.609C322.848 316.43 317.98 317.105 313.41 317.555C309.07 317.93 304.875 317.781 300.605 318.152C296.34 318.453 291.473 318.754 287.652 319.652C284.508 320.324 281.363 321.074 279.191 322.57C277.469 323.77 277.02 325.344 275.375 327.063C273.051 329.684 269.383 333.355 266.238 336.348C263.168 339.27 259.949 342.039 256.73 344.809C253.434 347.656 249.992 350.426 246.621 353.348C243.25 356.266 239.883 359.41 236.586 362.406C233.367 365.402 227.602 370.719 227.078 371.242C227.004 371.316 226.93 371.316 226.328 371.914C226.402 371.242 225.73 370.344 214.125 369.52C212.477 370.117 211.805 370.793C211.203 371.242 210.082 371.914 209.105 372.363C207.234 373.039 206.188 373.262C204.164 373.488 202.145 373.34 200.121 372.813C198.176 372.066 197.352 371.543C195.629 370.344 194.207 368.844 193.082 367.199C192.109 365.328 191.285 361.359Z" fill="white"/>
+      </g>
+      <rect x="326.992" y="318.543" width="48.52" height="48.52" rx="3" fill="white"/>
+      <rect x="391.426" y="318.543" width="48.945" height="48.52" rx="3" fill="white"/>
+      <rect x="455.484" y="318.543" width="48.52" height="48.52" rx="3" fill="white"/>
+    </svg>
+    <span class="tehonet-wordmark">Tehonet</span>
+  </div>
+  <span class="header-product-name">Kanata · Résultats Électoraux</span>
+  <div class="header-sep"></div>
+  <div class="instance-bar" id="instanceBar"></div>
+  <button class="btn-new-inst" onclick="createInstance()">＋ Instance</button>
+  <div class="header-sep"></div>
+  <div id="syncStatus" class="offline"><span class="sync-dot"></span><span id="syncLabel">…</span></div>
+  <button class="btn-new-inst" onclick="fbManualSave()">☁ Sauv.</button>
+  <button class="btn-new-inst" onclick="fbManualLoad()">☁ Charger</button>
+  <div class="header-sep"></div>
+  <button class="btn-new-inst" onclick="saveJSON()">↓ Backup</button>
+  <label class="btn-new-inst" style="cursor:pointer">↑ Restaurer<input type="file" accept=".json" onchange="loadJSON(event)" style="display:none"></label>
+  <div class="header-sep"></div>
+  <button id="themeToggle" onclick="toggleTheme()">☀ Clair</button>
+  <div class="header-sep"></div>
+  <span id="visitBadge" style="display:none">👁 Lecture seule</span>
+  <span id="adminBadge" style="display:none" onclick="doLogout()" title="Déconnexion">✓ Admin · ⏻</span>
+</div>
+
+<div id="app">
+  <div id="sidebar">
+    <div class="nav-section">Données</div>
+    <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard"><span class="ico">◈</span> Tableau de bord</div>
+    <div class="nav-item" onclick="showPage('regions')" id="nav-regions"><span class="ico">◻</span> Régions</div>
+    <div class="nav-item" onclick="showPage('parties')" id="nav-parties"><span class="ico">⬡</span> Partis</div>
+    <div class="nav-item" onclick="showPage('coalitions')" id="nav-coalitions"><span class="ico">◈</span> Coalitions</div>
+    <div class="nav-section">Élections</div>
+    <div class="nav-item" onclick="showPage('legislative')" id="nav-legislative"><span class="ico">▦</span> Législatives</div>
+    <div class="nav-item" onclick="showPage('presidential')" id="nav-presidential"><span class="ico">◉</span> Présidentielles</div>
+    <div class="nav-section">Visualisation</div>
+    <div class="nav-item" onclick="showPage('parlement')" id="nav-parlement"><span class="ico">⌂</span> Parlement national</div>
+    <div class="nav-item" onclick="showPage('regional')" id="nav-regional"><span class="ico">◻</span> Parlements régionaux</div>
+    <div class="nav-item" onclick="showPage('coalmap')" id="nav-coalmap"><span class="ico">◈</span> Carte des coalitions</div>
+    <div class="nav-section">Gouvernement</div>
+    <div class="nav-item" onclick="showPage('government')" id="nav-government"><span class="ico">⚑</span> Constructeur gov.</div>
+    <div class="nav-section">Export</div>
+    <div class="nav-item" onclick="exportAll()" id="nav-export"><span class="ico">⬇</span> Exporter tout</div>
+  </div>
+
+  <div id="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div id="dashboard-content"></div>
+    </div>
+
+    <!-- REGIONS -->
+    <div class="page" id="page-regions">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Régions souveraines</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select id="regionSortField" onchange="renderRegions()" style="font-size:12px">
+              <option value="name">Trier — Nom</option>
+              <option value="population">Trier — Population</option>
+              <option value="seats">Trier — Sièges Chambre</option>
+              <option value="parties">Trier — Nombre de partis</option>
+            </select>
+            <select id="regionSortDir" onchange="renderRegions()" style="font-size:12px">
+              <option value="asc">↑ Croissant</option>
+              <option value="desc">↓ Décroissant</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="openAddRegion()">＋ Ajouter une région</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="regionsList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PARTIES -->
+    <div class="page" id="page-parties">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Partis régionaux</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <select id="partyRegionFilter" onchange="renderParties()" style="font-size:12px">
+              <option value="">Toutes les régions</option>
+            </select>
+            <select id="partySortField" onchange="renderParties()" style="font-size:12px">
+              <option value="name">Trier — Nom</option>
+              <option value="short">Trier — Sigle</option>
+              <option value="region">Trier — Région</option>
+              <option value="coalition">Trier — Coalition</option>
+            </select>
+            <select id="partySortDir" onchange="renderParties()" style="font-size:12px">
+              <option value="asc">↑ Croissant</option>
+              <option value="desc">↓ Décroissant</option>
+            </select>
+            <button class="btn btn-export btn-sm" onclick="downloadPartyTemplate()">⬇ Template Excel</button>
+            <label class="btn btn-export btn-sm" style="cursor:pointer">⬆ Importer<input type="file" accept=".xlsx,.xls" onchange="importPartyTemplate(event)" style="display:none"></label>
+            <button class="btn btn-primary btn-sm" onclick="openAddParty()">＋ Nouveau parti</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="partiesList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COALITIONS -->
+    <div class="page" id="page-coalitions">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Coalitions nationales</span>
+          <button class="btn btn-primary btn-sm" onclick="openAddCoalition()">＋ Nouvelle coalition</button>
+        </div>
+        <div class="card-body" id="coalitionsList"></div>
+      </div>
+    </div>
+
+    <!-- LEGISLATIVES -->
+    <div class="page" id="page-legislative">
+      <div id="legislativeContent"></div>
+    </div>
+
+    <!-- PRESIDENTIAL -->
+    <div class="page" id="page-presidential">
+      <div id="presidentialContent"></div>
+    </div>
+
+    <!-- PARLEMENT NATIONAL -->
+    <div class="page" id="page-parlement">
+      <div id="parlementNationalContent"></div>
+    </div>
+
+    <!-- REGIONAL PARLEMENTS -->
+    <div class="page" id="page-regional">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Parlements régionaux</span>
+          <select id="regionalSelect" onchange="renderRegionalHemicycle()">
+            <option value="">— Sélectionner une région —</option>
+          </select>
+        </div>
+        <div class="card-body" id="regionalHemicycleContent">
+          <div class="empty">Sélectionnez une région pour voir son parlement</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COALITION MAP -->
+    <div class="page" id="page-coalmap">
+      <div id="coalmapContent"></div>
+    </div>
+
+    <!-- GOVERNMENT BUILDER -->
+    <div class="page" id="page-government">
+      <div id="governmentContent"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODALS -->
+<div id="modalOverlay" class="modal-overlay" style="display:none">
+  <div class="modal" id="modalBox">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle"></span>
+      <span class="modal-close" onclick="closeModal()">✕</span>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════
+
+const DEFAULT_REGIONS = [
+  { id: 'r01', name: "Nation d'Appalachie",          population: 12089409, seats_regional: 60 },
+  { id: 'r02', name: "Nation de Calusawenak",         population: 17962669, seats_regional: 70 },
+  { id: 'r03', name: "Nation des Cherokees",          population: 13126299, seats_regional: 60 },
+  { id: 'r04', name: "Nation de Chumawak",            population:  4091382, seats_regional: 40 },
+  { id: 'r05', name: "Nation de Creekswenak",         population: 11456609, seats_regional: 55 },
+  { id: 'r06', name: "Nation de Criswenak",           population:  4484196, seats_regional: 40 },
+  { id: 'r07', name: "Nation de Dakelhak",            population:  2047376, seats_regional: 30 },
+  { id: 'r08', name: "Nation de Delawarenak",         population: 20419281, seats_regional: 80 },
+  { id: 'r09', name: "Nation de Dinatah",             population:  6950705, seats_regional: 45 },
+  { id: 'r10', name: "Nation de l'Est-Tsiwanawenak",  population:  7561038, seats_regional: 45 },
+  { id: 'r11', name: "Nation de Foxwenak",            population:  7447866, seats_regional: 45 },
+  { id: 'r12', name: "Nation des Hopis",              population:  3972056, seats_regional: 35 },
+  { id: 'r13', name: "Nation des Hurons",             population: 11541738, seats_regional: 55 },
+  { id: 'r14', name: "Commonwealth Innu",             population: 15055162, seats_regional: 65 },
+  { id: 'r15', name: "Fédération Iroquoise",          population: 12663641, seats_regional: 60 },
+  { id: 'r16', name: "Province de Kiktaluk",          population:  1983131, seats_regional: 25 },
+  { id: 'r17', name: "Nation de Ktunaxewak",          population:  4037711, seats_regional: 35 },
+  { id: 'r18', name: "Nation de Lakohena",            population:  4521212, seats_regional: 40 },
+  { id: 'r19', name: "Nation de Magtogoek",           population: 17261644, seats_regional: 70 },
+  { id: 'r20', name: "Fédération Na-Dénée",           population:  6851708, seats_regional: 45 },
+  { id: 'r21', name: "Nation des Naskapis",           population:  4087939, seats_regional: 35 },
+  { id: 'r22', name: "Nation de Natinak",             population:  3986453, seats_regional: 35 },
+  { id: 'r23', name: "Nation de Ndenawenak",          population:  7007090, seats_regional: 45 },
+  { id: 'r24', name: "Nation du Nord-Tsiwanawenak",   population:  6361087, seats_regional: 45 },
+  { id: 'r25', name: "Nation de Nouatak",             population:  3967337, seats_regional: 35 },
+  { id: 'r26', name: "Nation de Numuna",              population:  7512479, seats_regional: 45 },
+  { id: 'r27', name: "Nation de Nunavik",             population:  1965470, seats_regional: 25 },
+  { id: 'r28', name: "Nation de l'Ohio",              population: 18604256, seats_regional: 75 },
+  { id: 'r29', name: "Nation des Osages",             population: 10900895, seats_regional: 55 },
+  { id: 'r30', name: "Nation de l'Ouest-Tsiwanawenak",population:  6471560, seats_regional: 45 },
+  { id: 'r31', name: "Nation de Pomo",                population:  4459385, seats_regional: 40 },
+  { id: 'r32', name: "Nation des Potowatomis",        population: 12847302, seats_regional: 60 },
+  { id: 'r33', name: "Nation de Puwatah",             population:  3999190, seats_regional: 35 },
+  { id: 'r34', name: "Nation des Sauks",              population: 11809612, seats_regional: 55 },
+  { id: 'r35', name: "Nation de Shahtanah",           population:  6681432, seats_regional: 45 },
+  { id: 'r36', name: "Nation des Taltans",            population:  1963375, seats_regional: 25 },
+  { id: 'r37', name: "Commonwealth du Tejas",         population:  8526630, seats_regional: 50 },
+  { id: 'r38', name: "Nation de Timucua",             population: 18441494, seats_regional: 75 },
+];
+
+const COALITION_COLORS = ['#c94c4c','#4c7ac9','#4cac6a','#c9a84c','#9c4cc9','#4cc9c9','#c96a4c','#7ac94c'];
+
+let state = {
+  instances: [],
+  currentInstance: null
+};
+
+function newInstanceData(year) {
+  return {
+    id: 'inst_' + Date.now(),
+    year: year,
+    regions: JSON.parse(JSON.stringify(DEFAULT_REGIONS)),
+    parties: [],
+    coalitions: [],
+    legislative: null,
+    presidential: null,
+    government: null,
+  };
+}
+
+// ════════════════════════════════════════════
+// INSTANCE MANAGEMENT
+// ════════════════════════════════════════════
+
+function createInstance() {
+  const year = prompt('Année de l\'instance :', (parseInt(state.instances.slice(-1)[0]?.year || new Date().getFullYear()) + 1) + '');
+  if (!year) return;
+
+  // Inherit structure from last instance, reset election results
+  const prev = state.instances.length ? state.instances[state.instances.length - 1] : null;
+  let inst;
+  if (prev) {
+    inst = JSON.parse(JSON.stringify(prev)); // deep clone
+    inst.id = 'inst_' + Date.now();
+    inst.year = year.trim();
+    inst.legislative = null;
+    inst.presidential = null;
+    inst.government = null;
+  } else {
+    inst = newInstanceData(year.trim());
+  }
+
+  state.instances.push(inst);
+  state.currentInstance = inst.id;
+  saveState();
+  renderInstanceBar();
+  renderAll();
+}
+
+function switchInstance(id) {
+  state.currentInstance = id;
+  saveState();
+  renderInstanceBar();
+  renderAll();
+}
+
+function deleteInstance(id, e) {
+  e.stopPropagation();
+  if (currentRole !== 'admin') return;
+  if (!confirm('Supprimer cette instance ?')) return;
+  state.instances = state.instances.filter(i => i.id !== id);
+  if (state.currentInstance === id) {
+    state.currentInstance = state.instances.length ? state.instances[state.instances.length-1].id : null;
+  }
+  saveState();
+  renderInstanceBar();
+  renderAll();
+}
+
+function getInstance() {
+  return state.instances.find(i => i.id === state.currentInstance) || null;
+}
+
+function renderInstanceBar() {
+  const bar = document.getElementById('instanceBar');
+  const canDelete = currentRole === 'admin';
+  bar.innerHTML = state.instances.map(inst =>
+    `<div class="instance-tab ${inst.id === state.currentInstance ? 'active' : ''}" onclick="switchInstance('${inst.id}')">
+      ${inst.year}
+      ${canDelete ? `<span class="del-inst" onclick="deleteInstance('${inst.id}', event)">✕</span>` : ''}
+    </div>`
+  ).join('') + (state.instances.length === 0 ? '<span style="color:var(--text3);font-size:11px">Aucune instance — créez-en une</span>' : '');
+}
+
+// ════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════
+
+let currentPage = 'dashboard';
+
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.getElementById('nav-' + page)?.classList.add('active');
+  currentPage = page;
+  renderPage(page);
+}
+
+function renderPage(page) {
+  if (!getInstance()) return;
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'regions') renderRegions();
+  if (page === 'parties') renderParties();
+  if (page === 'coalitions') renderCoalitions();
+  if (page === 'legislative') renderLegislative();
+  if (page === 'presidential') renderPresidential();
+  if (page === 'parlement') renderParlementNational();
+  if (page === 'regional') renderRegionalSelect();
+  if (page === 'coalmap') renderCoalMap();
+  if (page === 'government') renderGovernment();
+}
+
+function renderAll() {
+  renderPage(currentPage);
+  populateRegionFilter();
+  populateRegionalSelect();
+}
+
+// ════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════
+
+function uid() { return 'id_' + Math.random().toString(36).substr(2,9); }
+
+function totalPop(inst) { return inst.regions.reduce((s,r) => s + r.population, 0); }
+
+function chambreSeats(inst) { return 1140; }
+function senatSeatsPerRegion() { return 10; }
+function senatTotal(inst) { return inst.regions.length * 10; }
+
+// Returns exact seats per region summing to exactly 1140 (largest-remainder method)
+// Minimum 10 seats per region guaranteed.
+function getChambreSeatMap(inst) {
+  const TOTAL = 1140;
+  const MIN = 10;
+  const n = inst.regions.length;
+  if (n === 0) return {};
+
+  const pop = totalPop(inst);
+  if (pop === 0) {
+    const seats = {};
+    inst.regions.forEach(r => { seats[r.id] = MIN; });
+    return seats;
+  }
+
+  // Step 1: assign minimum floor to each region
+  const seats = {};
+  inst.regions.forEach(r => { seats[r.id] = MIN; });
+  let used = MIN * n;
+  const remaining = TOTAL - used; // seats left to distribute proportionally
+
+  // Step 2: proportional distribution of remaining seats via largest-remainder
+  const quotas = inst.regions.map(r => ({
+    id: r.id,
+    exact: (r.population / pop) * remaining
+  }));
+  quotas.forEach(q => {
+    seats[q.id] += Math.floor(q.exact);
+    used += Math.floor(q.exact);
+  });
+
+  // Step 3: distribute leftover seats by largest fractional part
+  let leftover = TOTAL - used;
+  const rems = quotas
+    .map(q => ({ id: q.id, rem: q.exact - Math.floor(q.exact) }))
+    .sort((a, b) => b.rem - a.rem);
+  for (let i = 0; i < leftover; i++) seats[rems[i].id]++;
+
+  return seats;
+}
+
+function getRegionChambreSeats(inst, region) {
+  return getChambreSeatMap(inst)[region.id] || 1;
+}
+
+function getCoalitionColor(inst, coalitionId) {
+  if (!coalitionId) return '#5a5650';
+  const c = inst.coalitions.find(c => c.id === coalitionId);
+  return c ? c.color : '#5a5650';
+}
+
+function saveState() {
+  if (currentRole !== 'admin') return; // visitors never write
+  state._updatedAt = Date.now();
+  try { localStorage.setItem('kanata_state', JSON.stringify(state)); } catch(e) {
+    console.warn('[Kanata] localStorage write failed:', e);
+  }
+}
+
+// ── THEME ──────────────────────────────────────────────────────────────
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('theme-light');
+  localStorage.setItem('kanata_theme', isLight ? 'light' : 'dark');
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.textContent = isLight ? '🌙 Sombre' : '☀ Clair';
+}
+
+function applyTheme() {
+  const saved = localStorage.getItem('kanata_theme') || 'dark';
+  if (saved === 'light') {
+    document.body.classList.add('theme-light');
+    const btn = document.getElementById('themeToggle');
+    if (btn) btn.textContent = '🌙 Sombre';
+  } else {
+    document.body.classList.remove('theme-light');
+    const btn = document.getElementById('themeToggle');
+    if (btn) btn.textContent = '☀ Clair';
+  }
+}
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('kanata_state');
+    if (s) state = JSON.parse(s);
+  } catch(e) {}
+  if (!state.instances) state.instances = [];
+  if (!state.currentInstance && state.instances.length) {
+    state.currentInstance = state.instances[state.instances.length-1].id;
+  }
+}
+
+// ════════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════════
+
+function renderDashboard() {
+  const inst = getInstance();
+  if (!inst) {
+    document.getElementById('dashboard-content').innerHTML = `
+      <div class="card"><div class="card-body" style="text-align:center;padding:60px">
+        <div style="font-family:var(--serif);font-size:28px;color:var(--gold);margin-bottom:12px">Kanata</div>
+        <div style="color:var(--text3);margin-bottom:24px">Aucune instance sélectionnée. Créez une instance pour commencer.</div>
+        <button class="btn btn-primary" onclick="createInstance()">＋ Créer une instance</button>
+      </div></div>`;
+    return;
+  }
+
+  const pop = totalPop(inst);
+  const totalChambre = chambreSeats(inst);
+  const totalSenat = inst.regions.length * senatSeatsPerRegion();
+
+  // Coalition summary — sorted left→right by orientation
+  const coalSummary = inst.coalitions.map(c => {
+    const parties = inst.parties.filter(p => p.coalitionId === c.id);
+    const regions = [...new Set(parties.map(p => p.regionId))].length;
+    const ori = getOrientation(c.orientation);
+    return { ...c, partyCount: parties.length, regions, ori };
+  }).sort((a, b) => a.ori.order - b.ori.order);
+
+  let legStatus = inst.legislative ? '✓ Résultats disponibles' : '— Pas encore simulées';
+  let presStatus = inst.presidential ? '✓ Résultats disponibles' : '— Pas encore simulées';
+
+  document.getElementById('dashboard-content').innerHTML = `
+    <div class="grid3" style="margin-bottom:20px">
+      <div class="stat-box"><div class="stat-val">${inst.regions.length}</div><div class="stat-lbl">Régions souveraines</div></div>
+      <div class="stat-box"><div class="stat-val">${inst.parties.length}</div><div class="stat-lbl">Partis régionaux</div></div>
+      <div class="stat-box"><div class="stat-val">${inst.coalitions.length}</div><div class="stat-lbl">Coalitions nationales</div></div>
+    </div>
+    <div class="grid3" style="margin-bottom:20px">
+      <div class="stat-box"><div class="stat-val">${totalChambre}</div><div class="stat-lbl">Sièges — Chambre des Peuples</div></div>
+      <div class="stat-box"><div class="stat-val">${totalSenat}</div><div class="stat-lbl">Sièges — Sénat des Nations</div></div>
+      <div class="stat-box"><div class="stat-val">${(pop/1e6).toFixed(2)}M</div><div class="stat-lbl">Population totale</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Coalitions</span></div>
+        <div class="card-body">
+          ${coalSummary.map(c => `
+            <div class="coal-strip" style="background:${c.color}"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <div style="display:flex;align-items:center;gap:8px">
+                <strong style="color:var(--text)">${c.name}</strong>
+                <span style="color:var(--text3);font-family:var(--mono);font-size:10px">${c.short}</span>
+                ${c.orientation ? `<span class="badge" style="border-color:${c.ori.color};color:${c.ori.color};font-size:9px">${c.ori.short}</span>` : ''}
+              </div>
+              <div style="font-size:11px;color:var(--text3)">${c.partyCount} partis · ${c.regions} régions</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Statut des élections</span></div>
+        <div class="card-body">
+          <div style="margin-bottom:16px">
+            <div style="color:var(--text3);font-size:11px;margin-bottom:4px">LÉGISLATIVES</div>
+            <div style="font-size:13px;color:${inst.legislative ? 'var(--green)' : 'var(--text2)'}">${legStatus}</div>
+          </div>
+          <div style="margin-bottom:16px">
+            <div style="color:var(--text3);font-size:11px;margin-bottom:4px">PRÉSIDENTIELLES</div>
+            <div style="font-size:13px;color:${inst.presidential ? 'var(--green)' : 'var(--text2)'}">${presStatus}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sm" onclick="showPage('legislative')">→ Législatives</button>
+            <button class="btn btn-sm" onclick="showPage('presidential')">→ Présidentielles</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header"><span class="card-title">Répartition des régions</span></div>
+      <div class="card-body">
+        <div class="map-container">
+          ${inst.regions.map(r => {
+            const rParties = inst.parties.filter(p => p.regionId === r.id);
+            const coal = rParties.length ? (rParties[0].coalitionId ? inst.coalitions.find(c=>c.id===rParties[0].coalitionId) : null) : null;
+            const col = coal ? coal.color : '#2e3547';
+            const seats = getRegionChambreSeats(inst, r);
+            return `<div class="map-region-cell" style="border-color:${col};background:${col}18">
+              <div style="color:var(--text);font-family:var(--serif);font-size:12px;margin-bottom:3px">${r.name}</div>
+              <div style="color:var(--text3)">${(r.population/1000).toFixed(0)}k hab · ${seats} sièges</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════════
+// REGIONS
+// ════════════════════════════════════════════
+
+function renderRegions() {
+  const inst = getInstance(); if (!inst) return;
+  const el = document.getElementById('regionsList');
+  const seatMap = getChambreSeatMap(inst);
+
+  const field = document.getElementById('regionSortField')?.value || 'name';
+  const dir   = document.getElementById('regionSortDir')?.value  || 'asc';
+
+  const partyCount = (rId) => inst.parties.filter(p => p.regionId === rId).length;
+
+  const sorted = [...inst.regions].sort((a, b) => {
+    let va, vb;
+    if (field === 'name')       { va = a.name; vb = b.name; }
+    else if (field === 'population') { va = a.population; vb = b.population; }
+    else if (field === 'seats') { va = seatMap[a.id] || 0; vb = seatMap[b.id] || 0; }
+    else if (field === 'parties') { va = partyCount(a.id); vb = partyCount(b.id); }
+    if (typeof va === 'string') return dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+    return dir === 'asc' ? va - vb : vb - va;
+  });
+
+  // Totals for footer
+  const totalChambre = Object.values(seatMap).reduce((a,b)=>a+b,0);
+  const totalSenat = inst.regions.length * 10;
+
+  el.innerHTML = `<table>
+    <thead><tr>
+      <th>Nom</th>
+      <th>Population</th>
+      <th>Sièges Chambre <span style="color:var(--text3);font-weight:400">(min 10)</span></th>
+      <th>Sièges Sénat</th>
+      <th>Partis</th>
+      <th>Actions</th>
+    </tr></thead>
+    <tbody>
+    ${sorted.map(r => {
+      const pCount = partyCount(r.id);
+      const seats = seatMap[r.id] || 0;
+      return `<tr>
+        <td style="font-family:var(--serif);color:var(--text)">${r.name}</td>
+        <td style="font-family:var(--mono)">${r.population.toLocaleString('fr-FR')}</td>
+        <td style="font-family:var(--mono);${seats === 10 ? 'color:var(--text3)' : ''}">${seats}</td>
+        <td style="font-family:var(--mono)">10</td>
+        <td><span class="badge" style="border-color:var(--border2);color:var(--text2)">${pCount}</span></td>
+        <td>
+          <button class="btn btn-sm" onclick="editRegion('${r.id}')">✎ Modifier</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteRegion('${r.id}')">✕</button>
+        </td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+    <tfoot>
+      <tr style="border-top:2px solid var(--border)">
+        <td style="color:var(--text3);font-size:11px;font-family:var(--mono)">TOTAL — ${inst.regions.length} régions</td>
+        <td style="font-family:var(--mono);color:var(--text2)">${inst.regions.reduce((s,r)=>s+r.population,0).toLocaleString('fr-FR')}</td>
+        <td style="font-family:var(--mono);color:${totalChambre===1140?'var(--green)':'var(--red)'}">${totalChambre} ${totalChambre===1140?'✓':'≠ 1140!'}</td>
+        <td style="font-family:var(--mono);color:var(--green)">${totalSenat} ✓</td>
+        <td colspan="2"></td>
+      </tr>
+    </tfoot>
+  </table>`;
+}
+
+function openAddRegion() {
+  openModal('Ajouter une région', `
+    <div class="form-row">
+      <div class="form-group"><label>Nom</label><input id="rName" placeholder="Nom de la région" style="width:260px"></div>
+      <div class="form-group"><label>Population</label><input id="rPop" type="number" value="300000" style="width:140px"></div>
+    </div>
+    <div class="info-pill" style="margin-bottom:12px">Les sièges à la Chambre sont calculés automatiquement (proportionnel, minimum 10).</div>
+    <button class="btn btn-primary" onclick="saveRegion()">Ajouter</button>
+  `);
+}
+
+function saveRegion(id) {
+  const inst = getInstance(); if (!inst) return;
+  const name = document.getElementById('rName').value.trim();
+  const pop  = parseInt(document.getElementById('rPop').value) || 300000;
+  if (!name) return alert('Nom requis');
+  if (id) {
+    const r = inst.regions.find(r => r.id === id);
+    Object.assign(r, { name, population: pop });
+  } else {
+    inst.regions.push({ id: uid(), name, population: pop });
+  }
+  saveState(); closeModal(); renderRegions();
+  populateRegionFilter(); populateRegionalSelect();
+}
+
+function editRegion(id) {
+  const inst = getInstance();
+  const r = inst.regions.find(r => r.id === id);
+  openModal('Modifier ' + r.name, `
+    <div class="form-row">
+      <div class="form-group"><label>Nom</label><input id="rName" value="${r.name}" style="width:260px"></div>
+      <div class="form-group"><label>Population</label><input id="rPop" type="number" value="${r.population}" style="width:140px"></div>
+    </div>
+    <div class="info-pill" style="margin-bottom:12px">Les sièges à la Chambre sont recalculés automatiquement.</div>
+    <button class="btn btn-primary" onclick="saveRegion('${id}')">Enregistrer</button>
+  `);
+}
+
+function deleteRegion(id) {
+  if (!confirm('Supprimer cette région et ses partis ?')) return;
+  const inst = getInstance();
+  inst.regions = inst.regions.filter(r => r.id !== id);
+  inst.parties = inst.parties.filter(p => p.regionId !== id);
+  saveState(); renderRegions(); populateRegionFilter(); populateRegionalSelect();
+}
+
+// ════════════════════════════════════════════
+// PARTIES
+// ════════════════════════════════════════════
+
+function populateRegionFilter() {
+  const inst = getInstance(); if (!inst) return;
+  const sel = document.getElementById('partyRegionFilter');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">Toutes les régions</option>' +
+    inst.regions.map(r => `<option value="${r.id}" ${r.id===prev?'selected':''}>${r.name}</option>`).join('');
+}
+
+function renderParties() {
+  const inst = getInstance(); if (!inst) return;
+  const filter = document.getElementById('partyRegionFilter')?.value || '';
+  const field  = document.getElementById('partySortField')?.value   || 'name';
+  const dir    = document.getElementById('partySortDir')?.value     || 'asc';
+
+  let parties = filter ? inst.parties.filter(p => p.regionId === filter) : [...inst.parties];
+
+  parties.sort((a, b) => {
+    let va, vb;
+    if (field === 'name')      { va = a.name;  vb = b.name; }
+    else if (field === 'short') { va = a.short; vb = b.short; }
+    else if (field === 'region') {
+      const ra = inst.regions.find(r => r.id === a.regionId);
+      const rb = inst.regions.find(r => r.id === b.regionId);
+      va = ra?.name || ''; vb = rb?.name || '';
+    }
+    else if (field === 'coalition') {
+      const ca = a.coalitionId ? inst.coalitions.find(c => c.id === a.coalitionId) : null;
+      const cb = b.coalitionId ? inst.coalitions.find(c => c.id === b.coalitionId) : null;
+      va = ca?.name || ''; vb = cb?.name || '';
+    }
+    if (typeof va === 'string') return dir === 'asc' ? va.localeCompare(vb, 'fr') : vb.localeCompare(va, 'fr');
+    return dir === 'asc' ? va - vb : vb - va;
+  });
+
+  document.getElementById('partiesList').innerHTML = `<table>
+    <thead><tr>
+      <th>Couleur</th><th>Nom</th><th>Sigle</th><th>Région</th><th>Coalition</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+    ${parties.length === 0 ? `<tr><td colspan="6" class="empty">Aucun parti${filter ? ' dans cette région' : ''}.</td></tr>` :
+    parties.map(p => {
+      const region = inst.regions.find(r => r.id === p.regionId);
+      const coal   = p.coalitionId ? inst.coalitions.find(c => c.id === p.coalitionId) : null;
+      return `<tr>
+        <td><span class="dot" style="background:${p.color}"></span></td>
+        <td style="color:var(--text)">${p.name}</td>
+        <td style="font-family:var(--mono)">${p.short}</td>
+        <td style="font-size:12px">${region ? region.name : '<i style="color:var(--text3)">?</i>'}</td>
+        <td>${coal ? `<span class="badge" style="border-color:${coal.color};color:${coal.color}">${coal.short}</span>` : '<span style="color:var(--text3)">—</span>'}</td>
+        <td>
+          <button class="btn btn-sm" onclick="editParty('${p.id}')">✎</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteParty('${p.id}')">✕</button>
+        </td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  </table>
+  <div style="color:var(--text3);font-size:11px;font-family:var(--mono);margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+    ${parties.length} parti(s) affiché(s) sur ${inst.parties.length} total
+  </div>`;
+}
+
+function partyForm(p) {
+  const inst = getInstance();
+  const pId = p ? p.id : '';
+  return `
+    <div class="form-row">
+      <div class="form-group"><label>Nom du parti</label><input id="pName" value="${p?p.name:''}" placeholder="Nom" style="width:200px"></div>
+      <div class="form-group"><label>Sigle</label><input id="pShort" value="${p?p.short:''}" placeholder="AP" style="width:60px"></div>
+      <div class="form-group"><label>Couleur</label><input id="pColor" type="color" value="${p?p.color:'#4c7ac9'}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Région</label>
+        <select id="pRegion" style="width:180px">
+          ${inst.regions.map(r => `<option value="${r.id}" ${p&&p.regionId===r.id?'selected':''}>${r.name}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label>Coalition</label>
+        <select id="pCoalition" style="width:200px">
+          <option value="">— Aucune —</option>
+          ${inst.coalitions.map(c => `<option value="${c.id}" ${p&&p.coalitionId===c.id?'selected':''}>${c.name}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveParty('${pId}')">Enregistrer</button>
+  `;
+}
+
+function openAddParty() { openModal('Nouveau parti', partyForm(null)); }
+function editParty(id) {
+  const p = getInstance().parties.find(p => p.id === id);
+  openModal('Modifier ' + p.name, partyForm(p));
+}
+
+function saveParty(id) {
+  const inst = getInstance(); if (!inst) return;
+  const name = document.getElementById('pName').value.trim();
+  const short = document.getElementById('pShort').value.trim();
+  const color = document.getElementById('pColor').value;
+  const regionId = document.getElementById('pRegion').value;
+  const coalitionId = document.getElementById('pCoalition').value || null;
+  if (!name || !short) return alert('Nom et sigle requis');
+  if (id) {
+    const p = inst.parties.find(p => p.id === id);
+    Object.assign(p, { name, short, color, regionId, coalitionId });
+  } else {
+    inst.parties.push({ id: uid(), name, short, color, regionId, coalitionId });
+  }
+  saveState(); closeModal(); renderParties();
+}
+
+function deleteParty(id) {
+  if (!confirm('Supprimer ce parti ?')) return;
+  const inst = getInstance();
+  inst.parties = inst.parties.filter(p => p.id !== id);
+  saveState(); renderParties();
+}
+
+// ════════════════════════════════════════════
+// COALITIONS
+// ════════════════════════════════════════════
+
+function renderCoalitions() {
+  const inst = getInstance(); if (!inst) return;
+  const el = document.getElementById('coalitionsList');
+
+  if (inst.coalitions.length === 0) {
+    el.innerHTML = '<div class="empty">Aucune coalition. Créez-en une.</div>'; return;
+  }
+
+  el.innerHTML = inst.coalitions.map(c => {
+    const parties = inst.parties.filter(p => p.coalitionId === c.id);
+    const regions = [...new Set(parties.map(p => p.regionId))];
+    const ori = getOrientation(c.orientation);
+    return `
+      <div class="card" style="margin-bottom:12px;border-left:3px solid ${c.color}">
+        <div class="card-header" style="background:${c.color}18">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="dot" style="background:${c.color};width:14px;height:14px"></span>
+            <span class="card-title">${c.name}</span>
+            <span style="font-family:var(--mono);font-size:11px;color:var(--text3)">${c.short}</span>
+            ${c.orientation ? `<span class="badge" style="border-color:${ori.color};color:${ori.color};font-size:10px">${ori.label}</span>` : ''}
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-sm" onclick="openCoalitionHemicycle('${c.id}')">⬡ Hémicycle</button>
+            <button class="btn btn-sm" onclick="editCoalition('${c.id}')">✎</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteCoalition('${c.id}')">✕</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div style="margin-bottom:10px;color:var(--text3);font-size:11px">${parties.length} parti(s) · ${regions.length} région(s)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${parties.map(p => {
+              const reg = inst.regions.find(r => r.id === p.regionId);
+              return `<span style="background:${p.color}22;border:1px solid ${p.color}66;border-radius:3px;padding:2px 8px;font-size:11px;font-family:var(--mono);color:${p.color}">
+                ${p.short} <span style="opacity:.6;font-size:9px">${reg ? reg.name : ''}</span>
+              </span>`;
+            }).join('')}
+            ${parties.length === 0 ? '<span style="color:var(--text3);font-size:11px;font-style:italic">Aucun parti affilié</span>' : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── Per-coalition regional breakdown hemicycle ────────────────────────
+function openCoalitionHemicycle(coalId) {
+  const inst = getInstance(); if (!inst) return;
+  const coal = inst.coalitions.find(c => c.id === coalId);
+  if (!coal) return;
+
+  const regionSeats = {};
+  if (inst.legislative) {
+    Object.entries(inst.legislative.results).forEach(([rId, rRes]) => {
+      Object.entries(rRes).forEach(([pId, res]) => {
+        const party = inst.parties.find(p => p.id === pId);
+        if (party?.coalitionId !== coalId) return;
+        regionSeats[rId] = (regionSeats[rId] || 0) + res.seats_chambre;
+      });
+    });
+  } else {
+    const seatMap = getChambreSeatMap(inst);
+    inst.regions.forEach(r => {
+      const rParties = inst.parties.filter(p => p.regionId === r.id && p.coalitionId === coalId);
+      const allParties = inst.parties.filter(p => p.regionId === r.id);
+      if (rParties.length === 0 || allParties.length === 0) return;
+      regionSeats[r.id] = Math.round((seatMap[r.id] || 0) * rParties.length / allParties.length);
+    });
+  }
+
+  const total = Object.values(regionSeats).reduce((a,b) => a+b, 0);
+  if (total === 0) {
+    openModal(`${coal.name} — Hémicycle`, `<div class="empty">Aucun siège pour cette coalition.</div>`);
+    return;
+  }
+
+  const hexToRgb = h => ({ r: parseInt(h.slice(1,3),16), g: parseInt(h.slice(3,5),16), b: parseInt(h.slice(5,7),16) });
+  const rgbToHex = (r,g,b) => '#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+  const base = hexToRgb(coal.color);
+
+  const regionEntries = Object.entries(regionSeats).filter(([,s]) => s > 0).sort(([,a],[,b]) => b - a);
+  const groups = regionEntries.map(([rId, seats], i) => {
+    const region = inst.regions.find(r => r.id === rId);
+    const factor = 0.35 + (i / Math.max(1, regionEntries.length - 1)) * 0.55;
+    const mix = 210; // mix toward light grey
+    const r2 = base.r * factor + mix * (1 - factor);
+    const g2 = base.g * factor + mix * (1 - factor);
+    const b2 = base.b * factor + mix * (1 - factor);
+    const shortName = region ? region.name.replace(/^(Nation|Commonwealth|Fédération|Province)\s+(de\s+l['']|des?\s+|du\s+|de\s+)?/i, '') : rId;
+    return { name: shortName, fullName: region?.name || rId, color: rgbToHex(r2, g2, b2), count: seats, pct: (seats / total * 100).toFixed(1) };
+  });
+
+  const hemId = 'hemi_coal_' + coalId;
+  const legendHtml = groups.map(g =>
+    `<div class="leg-item" style="min-width:180px;justify-content:space-between">
+      <span style="display:flex;align-items:center;gap:5px"><span class="dot" style="background:${g.color}"></span>${g.name}</span>
+      <span style="font-family:var(--mono)">${g.count} <span style="color:var(--text3)">${g.pct}%</span></span>
+    </div>`
+  ).join('');
+
+  openModal(
+    `${coal.name} — ${total} sièges · Chambre des Peuples`,
+    `<div id="${hemId}" style="width:100%;margin-bottom:16px"></div>
+     <div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center">${legendHtml}</div>`,
+    '860px'
+  );
+
+  requestAnimationFrame(() => {
+    const el = document.getElementById(hemId);
+    if (el) el.innerHTML = hemicycleSVG(total, groups, 800, 460);
+  });
+}
+
+// Orientation politique — ordre gauche→droite (utilisé pour trier l'hémicycle)
+const ORIENTATIONS = [
+  { value: 'eg',  label: 'Extrême-gauche', short: 'EG',  order: 0, color: '#c0392b' },
+  { value: 'g',   label: 'Gauche',         short: 'G',   order: 1, color: '#e74c3c' },
+  { value: 'cg',  label: 'Centre-gauche',  short: 'CG',  order: 2, color: '#e67e22' },
+  { value: 'c',   label: 'Centre',         short: 'C',   order: 3, color: '#f1c40f' },
+  { value: 'cd',  label: 'Centre-droit',   short: 'CD',  order: 4, color: '#27ae60' },
+  { value: 'd',   label: 'Droite',         short: 'D',   order: 5, color: '#2980b9' },
+  { value: 'ed',  label: 'Extrême-droite', short: 'ED',  order: 6, color: '#1a252f' },
+  { value: '',    label: '—',              short: '?',   order: 99, color: '#5a5650' },
+];
+
+function getOrientation(value) {
+  return ORIENTATIONS.find(o => o.value === (value || '')) || ORIENTATIONS[ORIENTATIONS.length - 1];
+}
+
+function coalitionForm(c) {
+  const ori = c?.orientation || '';
+  return `
+    <div class="form-row">
+      <div class="form-group"><label>Nom</label><input id="cName" value="${c?c.name:''}" placeholder="Nom de la coalition" style="width:220px"></div>
+      <div class="form-group"><label>Sigle</label><input id="cShort" value="${c?c.short:''}" placeholder="FP" style="width:60px"></div>
+      <div class="form-group"><label>Couleur</label><input id="cColor" type="color" value="${c?c.color:'#4c7ac9'}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Orientation politique</label>
+        <select id="cOrientation" style="width:220px">
+          ${ORIENTATIONS.map(o => `<option value="${o.value}" ${ori===o.value?'selected':''}>${o.label}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveCoalition('${c?c.id:''}')">Enregistrer</button>
+  `;
+}
+
+function openAddCoalition() { openModal('Nouvelle coalition', coalitionForm(null)); }
+function editCoalition(id) {
+  const c = getInstance().coalitions.find(c => c.id === id);
+  openModal('Modifier ' + c.name, coalitionForm(c));
+}
+
+function saveCoalition(id) {
+  const inst = getInstance(); if (!inst) return;
+  const name = document.getElementById('cName').value.trim();
+  const short = document.getElementById('cShort').value.trim();
+  const color = document.getElementById('cColor').value;
+  const orientation = document.getElementById('cOrientation').value;
+  if (!name || !short) return alert('Requis: nom et sigle');
+  if (id) {
+    const c = inst.coalitions.find(c => c.id === id);
+    Object.assign(c, { name, short, color, orientation });
+  } else {
+    inst.coalitions.push({ id: uid(), name, short, color, orientation });
+  }
+  saveState(); closeModal(); renderCoalitions();
+}
+
+function deleteCoalition(id) {
+  if (!confirm('Supprimer cette coalition ? Les partis affiliés seront détachés.')) return;
+  const inst = getInstance();
+  inst.coalitions = inst.coalitions.filter(c => c.id !== id);
+  inst.parties.forEach(p => { if (p.coalitionId === id) p.coalitionId = null; });
+  saveState(); renderCoalitions();
+}
+
+function openCoalitionHemicycle(coalId) {
+  const inst = getInstance(); if (!inst) return;
+  const coal = inst.coalitions.find(c => c.id === coalId); if (!coal) return;
+
+  // Build groups: each region that has parties in this coalition becomes a segment
+  // The "count" = seats won in that region (or proportional estimate)
+  const seatMap = getChambreSeatMap(inst);
+  const groups = [];
+
+  inst.regions.forEach(r => {
+    const rParties = inst.parties.filter(p => p.regionId === r.id && p.coalitionId === coalId);
+    if (rParties.length === 0) return;
+
+    let regionSeats = 0;
+    if (inst.legislative?.results?.[r.id]) {
+      rParties.forEach(p => {
+        regionSeats += inst.legislative.results[r.id][p.id]?.seats_chambre || 0;
+      });
+    } else {
+      // Estimate: pro-rata of region seats by party count
+      const allParties = inst.parties.filter(p => p.regionId === r.id);
+      regionSeats = Math.round((seatMap[r.id] || 0) * rParties.length / Math.max(1, allParties.length));
+    }
+    if (regionSeats > 0) {
+      // Give each region a slightly different shade of the coalition color
+      groups.push({
+        name: r.name.replace(/^(Nation|Commonwealth|Fédération|Province)\s+(de|des|d'|du|Na-|)\s*/i, '').trim(),
+        fullName: r.name,
+        color: coal.color,
+        count: regionSeats,
+        regionId: r.id
+      });
+    }
+  });
+
+  if (groups.length === 0) {
+    openModal(`${coal.name} — Hémicycle`, '<div class="empty">Aucun siège attribué à cette coalition.</div>'); return;
+  }
+
+  const total = groups.reduce((s, g) => s + g.count, 0);
+  const sorted = [...groups].sort((a, b) => b.count - a.count);
+
+  // Assign distinct hues based on coal color + region index
+  const baseHue = hexToHsl(coal.color).h;
+  sorted.forEach((g, i) => {
+    const hue = (baseHue + i * (220 / Math.max(1, sorted.length - 1)) - 110 + 360) % 360;
+    g.color = hslToHex(hue, 65, 55);
+  });
+
+  const modalBody = `
+    <div class="info-pill">${inst.legislative ? 'Résultats des législatives.' : 'Estimation basée sur l\'affiliation des partis.'} Total : <strong>${total} sièges</strong> à la Chambre des Peuples.</div>
+    <div id="coal_hemi_svg" style="display:flex;justify-content:center;margin:12px 0"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:16px">
+      ${sorted.map(g => `<div class="leg-item"><span class="dot" style="background:${g.color}"></span><span style="color:var(--text)">${g.name}</span> <strong>${g.count}</strong> <span style="color:var(--text3)">(${(g.count/total*100).toFixed(1)}%)</span></div>`).join('')}
+    </div>
+    <table>
+      <thead><tr><th>Région</th><th>Sièges</th><th>% de la coalition</th></tr></thead>
+      <tbody>
+        ${sorted.map(g => `<tr>
+          <td><span class="dot" style="background:${g.color}"></span><strong>${g.name}</strong> <span style="color:var(--text3);font-size:11px">${g.fullName}</span></td>
+          <td style="font-family:var(--mono)">${g.count}</td>
+          <td style="font-family:var(--mono)">${(g.count/total*100).toFixed(1)}%</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  `;
+
+  openModal(`${coal.name} — Présence par région`, modalBody, '780px');
+  setTimeout(() => {
+    const el = document.getElementById('coal_hemi_svg');
+    if (el) el.innerHTML = hemicycleSVG(total, sorted, 680, 380);
+  }, 30);
+}
+
+// ── Color helpers for coalition hemicycle tints ────────────────────────
+function hexToHsl(hex) {
+  let r = parseInt(hex.slice(1,3),16)/255, g = parseInt(hex.slice(3,5),16)/255, b = parseInt(hex.slice(5,7),16)/255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b), l = (max+min)/2;
+  if (max===min) return {h:0,s:0,l};
+  const d = max-min, s = l>0.5 ? d/(2-max-min) : d/(max+min);
+  let h = max===r ? (g-b)/d+(g<b?6:0) : max===g ? (b-r)/d+2 : (r-g)/d+4;
+  return {h: h*60, s: s*100, l: l*100};
+}
+function hslToHex(h,s,l) {
+  s/=100; l/=100;
+  const a = s*Math.min(l,1-l);
+  const f = n => { const k=(n+h/30)%12; const c=l-a*Math.max(Math.min(k-3,9-k,1),-1); return Math.round(255*c).toString(16).padStart(2,'0'); };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+// ════════════════════════════════════════════
+// LEGISLATIVE ELECTIONS
+// ════════════════════════════════════════════
+
+function renderLegislative() {
+  const inst = getInstance(); if (!inst) return;
+  const el = document.getElementById('legislativeContent');
+
+  if (!inst.legislative) {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-header"><span class="card-title">Élections législatives — ${inst.year}</span></div>
+        <div class="card-body">
+          <div class="info-pill">Saisir les scores par parti pour chaque région. La <strong>Chambre des Peuples</strong> (1140 sièges, proportionnel) et le <strong>Sénat des Nations</strong> (10 sièges/région, proportionnel) sont calculés automatiquement.</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn btn-primary" onclick="openLegislativeInput()">▦ Saisir manuellement</button>
+            <button class="btn btn-export" onclick="downloadLegislativeTemplate()">⬇ Télécharger template Excel</button>
+            <label class="btn btn-export" style="cursor:pointer">
+              ⬆ Importer template rempli
+              <input type="file" accept=".xlsx,.xls" onchange="importLegislativeTemplate(event)" style="display:none">
+            </label>
+          </div>
+        </div>
+      </div>`;
+  } else {
+    renderLegislativeResults();
+  }
+}
+
+function openLegislativeInput() {
+  const inst = getInstance(); if (!inst) return;
+
+  let html = `<div class="info-pill">Entrez le <strong>% de vote</strong> obtenu par chaque parti dans sa région. Les sièges sont calculés proportionnellement.</div>`;
+
+  inst.regions.forEach(r => {
+    const rParties = inst.parties.filter(p => p.regionId === r.id);
+    if (rParties.length === 0) return;
+    html += `<div style="margin-bottom:20px">
+      <div style="font-family:var(--serif);font-size:14px;color:var(--gold);margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:4px">${r.name}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">
+      ${rParties.map(p => `
+        <div class="form-group" style="background:var(--bg3);padding:8px;border-radius:4px;border:1px solid var(--border)">
+          <label><span class="dot" style="background:${p.color}"></span>${p.name} (${p.short})</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="number" id="leg_${r.id}_${p.id}" value="${inst.legislative?.results?.[r.id]?.[p.id]?.pct || 0}" min="0" max="100" step="0.1" style="width:80px">
+            <span style="color:var(--text3)">%</span>
+          </div>
+        </div>
+      `).join('')}
+      </div>
+    </div>`;
+  });
+
+  html += `<button class="btn btn-primary" onclick="saveLegislative()" style="margin-top:8px">✓ Calculer les sièges</button>`;
+
+  openModal('Résultats législatifs — ' + inst.year, html, 'max-width:800px');
+}
+
+function saveLegislative() {
+  const inst = getInstance(); if (!inst) return;
+
+  inst.legislative = { results: {} };
+
+  inst.regions.forEach(r => {
+    const rParties = inst.parties.filter(p => p.regionId === r.id);
+    const chambreTotal = getRegionChambreSeats(inst, r);
+    const senatTotal = senatSeatsPerRegion();
+    const regTotal = r.seats_regional;
+
+    let pcts = {};
+    let totalPct = 0;
+    rParties.forEach(p => {
+      const pct = parseFloat(document.getElementById(`leg_${r.id}_${p.id}`)?.value || 0);
+      pcts[p.id] = Math.max(0, pct);
+      totalPct += pcts[p.id];
+    });
+
+    inst.legislative.results[r.id] = {};
+    rParties.forEach(p => {
+      const normalized = totalPct > 0 ? pcts[p.id] / totalPct : 0;
+      inst.legislative.results[r.id][p.id] = {
+        pct: pcts[p.id],
+        pct_norm: +(normalized * 100).toFixed(2),
+        seats_chambre: Math.round(normalized * chambreTotal),
+        seats_senat: Math.round(normalized * senatTotal),
+        seats_regional: Math.round(normalized * regTotal),
+      };
+    });
+  });
+
+  saveState(); closeModal(); renderLegislativeResults();
+}
+
+function renderLegislativeResults() {
+  const inst = getInstance(); if (!inst) return;
+  const el = document.getElementById('legislativeContent');
+
+  // Aggregate by coalition
+  const coalAgg = {};
+  inst.coalitions.forEach(c => { coalAgg[c.id] = { chambre: 0, senat: 0, name: c.name, color: c.color, short: c.short }; });
+  coalAgg['_none'] = { chambre: 0, senat: 0, name: 'Non-affiliés', color: '#5a5650', short: '—' };
+
+  Object.entries(inst.legislative.results).forEach(([rId, rRes]) => {
+    Object.entries(rRes).forEach(([pId, res]) => {
+      const party = inst.parties.find(p => p.id === pId);
+      const key = party?.coalitionId || '_none';
+      if (!coalAgg[key]) coalAgg[key] = { chambre: 0, senat: 0, name: '?', color: '#5a5650', short: '?' };
+      coalAgg[key].chambre += res.seats_chambre;
+      coalAgg[key].senat += res.seats_senat;
+    });
+  });
+
+  const chambreTotal = chambreSeats(inst);
+  const senatTotal = inst.regions.length * senatSeatsPerRegion();
+  const majority_chambre = Math.ceil(chambreTotal / 2) + 1;
+  const majority_senat = Math.ceil(senatTotal / 2) + 1;
+
+  let html = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <span class="card-title">Résultats — Chambre des Peuples & Sénat des Nations</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-sm" onclick="openLegislativeInput()">✎ Modifier</button>
+          <button class="btn btn-sm btn-export" onclick="exportLegislative()">⬇ Excel résultats</button>
+          <button class="btn btn-sm btn-export" onclick="downloadLegislativeTemplate()">⬇ Template vierge</button>
+          <label class="btn btn-sm btn-export" style="cursor:pointer">⬆ Importer<input type="file" accept=".xlsx,.xls" onchange="importLegislativeTemplate(event)" style="display:none"></label>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid2" style="margin-bottom:16px">
+          <div class="stat-box">
+            <div style="color:var(--text3);font-size:10px;margin-bottom:6px;font-family:var(--mono)">CHAMBRE DES PEUPLES — majorité: ${majority_chambre}</div>
+            ${Object.entries(coalAgg).filter(([,v])=>v.chambre>0).sort(([,a],[,b])=>b.chambre-a.chambre).map(([k,c]) => `
+              <div class="bar-row">
+                <div class="bar-label"><span><span class="dot" style="background:${c.color}"></span>${c.short}</span><span style="font-family:var(--mono)">${c.chambre} <span style="color:var(--text3)">(${((c.chambre/chambreTotal)*100).toFixed(1)}%)</span></span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${(c.chambre/chambreTotal)*100}%;background:${c.color}"></div></div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="stat-box">
+            <div style="color:var(--text3);font-size:10px;margin-bottom:6px;font-family:var(--mono)">SÉNAT DES NATIONS — majorité: ${majority_senat}</div>
+            ${Object.entries(coalAgg).filter(([,v])=>v.senat>0).sort(([,a],[,b])=>b.senat-a.senat).map(([k,c]) => `
+              <div class="bar-row">
+                <div class="bar-label"><span><span class="dot" style="background:${c.color}"></span>${c.short}</span><span style="font-family:var(--mono)">${c.senat} <span style="color:var(--text3)">(${((c.senat/senatTotal)*100).toFixed(1)}%)</span></span></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${(c.senat/senatTotal)*100}%;background:${c.color}"></div></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Per-region table -->
+        <div style="overflow-x:auto">
+        <table>
+          <thead><tr>
+            <th>Région</th>
+            ${inst.parties.map(p => `<th style="color:${p.color}">${p.short}</th>`).join('')}
+          </tr></thead>
+          <tbody>
+          ${inst.regions.map(r => {
+            if (!inst.legislative.results[r.id]) return '';
+            return `<tr>
+              <td style="font-family:var(--serif);color:var(--text)">${r.name}</td>
+              ${inst.parties.map(p => {
+                if (p.regionId !== r.id) return '<td style="color:var(--text3)">—</td>';
+                const res = inst.legislative.results[r.id]?.[p.id];
+                if (!res) return '<td>—</td>';
+                return `<td>
+                  <span style="font-family:var(--mono);color:${p.color}">${res.pct_norm.toFixed(1)}%</span>
+                  <br><span style="color:var(--text3);font-size:10px">${res.seats_chambre}c ${res.seats_senat}s</span>
+                </td>`;
+              }).join('')}
+            </tr>`;
+          }).join('')}
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  `;
+
+  el.innerHTML = html;
+  renderParlementNational();
+}
+
+// ════════════════════════════════════════════
+// PRESIDENTIAL ELECTIONS
+// ════════════════════════════════════════════
+
+function renderPresidential() {
+  const inst = getInstance(); if (!inst) return;
+  const el = document.getElementById('presidentialContent');
+
+  if (!inst.presidential) {
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-header"><span class="card-title">Élections présidentielles — ${inst.year}</span></div>
+        <div class="card-body">
+          <div class="info-pill">
+            Qualification : le candidat doit obtenir <strong>&gt;20%</strong> des votes dans au moins <strong>10 régions</strong> sur ${inst.regions.length} pour être qualifié. Élection directe ensuite.
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn btn-primary" onclick="openPresidentialInput()">◉ Saisir manuellement</button>
+            <button class="btn btn-export" onclick="downloadPresidentialTemplate()">⬇ Télécharger template Excel</button>
+            <label class="btn btn-export" style="cursor:pointer">
+              ⬆ Importer template rempli
+              <input type="file" accept=".xlsx,.xls" onchange="importPresidentialTemplate(event)" style="display:none">
+            </label>
+          </div>
+        </div>
+      </div>`;
+  } else {
+    renderPresidentialResults();
+  }
+}
+
+function openPresidentialInput() {
+  const inst = getInstance(); if (!inst) return;
+  const existing = inst.presidential?.candidates || [
+    { id: uid(), name: '', coalition: '', color: '#4c7ac9' },
+    { id: uid(), name: '', coalition: '', color: '#c94c4c' },
+  ];
+
+  let html = `
+    <div class="info-pill">Qualification : &gt;20% dans au moins 10 régions. Saisir les % par région pour chaque candidat.</div>
+    <div id="candidatesList">
+    ${existing.map((cand, i) => candidateInputHTML(cand, i, inst)).join('')}
+    </div>
+    <button class="btn btn-sm" onclick="addCandidate()" style="margin:8px 0">＋ Candidat</button>
+    <div style="border-top:1px solid var(--border);margin:16px 0;padding-top:16px">
+      <div style="font-family:var(--serif);font-size:14px;color:var(--text);margin-bottom:12px">Scores par région (% au 1er tour)</div>
+      <div id="presidentialRegionScores">
+      ${inst.regions.map(r => `
+        <div style="margin-bottom:12px">
+          <div style="color:var(--text3);font-size:10px;font-family:var(--mono);margin-bottom:4px">${r.name.toUpperCase()}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px" id="scores_${r.id}">
+            ${existing.map(cand => `
+              <div class="form-group">
+                <label style="color:${cand.color}">${cand.name || 'Candidat'}</label>
+                <div style="display:flex;align-items:center;gap:4px">
+                  <input type="number" class="pres-score" data-region="${r.id}" data-cand="${cand.id}" value="0" min="0" max="100" step="0.1" style="width:70px">
+                  <span style="color:var(--text3)">%</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('')}
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="savePresidential()">✓ Calculer</button>
+  `;
+
+  openModal('Présidentielles — ' + inst.year, html, 'max-width:900px');
+}
+
+function candidateInputHTML(cand, i, inst) {
+  return `<div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:8px;padding:8px;background:var(--bg3);border-radius:4px;border:1px solid var(--border)" id="candRow_${cand.id}">
+    <div class="form-group"><label>Nom</label><input class="cand-name-input" data-id="${cand.id}" value="${cand.name}" placeholder="Nom du candidat" style="width:160px" oninput="updateCandidateLabel('${cand.id}', this.value)"></div>
+    <div class="form-group"><label>Coalition/Parti</label><input class="cand-coal-input" data-id="${cand.id}" value="${cand.coalition}" placeholder="FP / AC..." style="width:100px"></div>
+    <div class="form-group"><label>Couleur</label><input type="color" class="cand-color-input" data-id="${cand.id}" value="${cand.color}"></div>
+    <button class="btn btn-sm btn-danger" onclick="removeCandidate('${cand.id}')">✕</button>
+  </div>`;
+}
+
+let tempCandidates = [];
+
+function addCandidate() {
+  // Collect current candidates from DOM
+  const cand = { id: uid(), name: '', coalition: '', color: '#9c4cc9' };
+  const list = document.getElementById('candidatesList');
+  const div = document.createElement('div');
+  div.innerHTML = candidateInputHTML(cand, 0, getInstance());
+  list.appendChild(div.firstChild);
+
+  // Add score inputs for this candidate
+  getInstance().regions.forEach(r => {
+    const scoresDiv = document.getElementById('scores_' + r.id);
+    if (!scoresDiv) return;
+    const fg = document.createElement('div');
+    fg.className = 'form-group';
+    fg.innerHTML = `<label style="color:${cand.color}" id="clabel_${r.id}_${cand.id}">${cand.name||'Candidat'}</label>
+      <div style="display:flex;align-items:center;gap:4px">
+        <input type="number" class="pres-score" data-region="${r.id}" data-cand="${cand.id}" value="0" min="0" max="100" step="0.1" style="width:70px">
+        <span style="color:var(--text3)">%</span>
+      </div>`;
+    scoresDiv.appendChild(fg);
+  });
+}
+
+function removeCandidate(id) {
+  document.getElementById('candRow_' + id)?.remove();
+  document.querySelectorAll(`[data-cand="${id}"]`).forEach(el => el.closest('.form-group')?.remove());
+}
+
+function updateCandidateLabel(id, name) {
+  document.querySelectorAll(`#clabel_${id}, [id^="clabel_"][id$="_${id}"]`).forEach(el => el.textContent = name || 'Candidat');
+  // Update labels in scores section
+  getInstance()?.regions.forEach(r => {
+    const lbl = document.getElementById(`clabel_${r.id}_${id}`);
+    if (lbl) lbl.textContent = name || 'Candidat';
+  });
+}
+
+function savePresidential() {
+  const inst = getInstance(); if (!inst) return;
+
+  // Gather candidates
+  const candidates = [];
+  document.querySelectorAll('.cand-name-input').forEach(el => {
+    const id = el.dataset.id;
+    const name = el.value.trim();
+    if (!name) return;
+    const color = document.querySelector(`.cand-color-input[data-id="${id}"]`)?.value || '#888';
+    const coalition = document.querySelector(`.cand-coal-input[data-id="${id}"]`)?.value || '';
+    const scores = {};
+    document.querySelectorAll(`.pres-score[data-cand="${id}"]`).forEach(inp => {
+      scores[inp.dataset.region] = parseFloat(inp.value) || 0;
+    });
+    candidates.push({ id, name, color, coalition, scores });
+  });
+
+  if (candidates.length < 2) return alert('Au moins 2 candidats requis');
+
+  // Qualification check: >20% in >= 10 regions
+  const QUAL_PCT = 20;
+  const QUAL_REGIONS = 10;
+  const qualifiedCands = candidates.map(c => {
+    const qualifiedRegions = inst.regions.filter(r => (c.scores[r.id] || 0) > QUAL_PCT);
+    return { ...c, qualifiedRegions: qualifiedRegions.map(r => r.id), isQualified: qualifiedRegions.length >= QUAL_REGIONS };
+  });
+
+  // Round 1 totals (national, weight by population)
+  const pop = totalPop(inst);
+  qualifiedCands.forEach(c => {
+    let weightedSum = 0;
+    inst.regions.forEach(r => {
+      weightedSum += (c.scores[r.id] || 0) * r.population;
+    });
+    c.pct_national = +(weightedSum / pop).toFixed(2);
+  });
+  qualifiedCands.sort((a, b) => b.pct_national - a.pct_national);
+
+  const winner1 = qualifiedCands.find(c => c.pct_national > 50 && c.isQualified);
+
+  inst.presidential = {
+    candidates: qualifiedCands,
+    round1_winner: winner1 ? winner1.id : null,
+    round2: null,
+  };
+
+  saveState(); closeModal(); renderPresidentialResults();
+}
+
+function renderPresidentialResults() {
+  const inst = getInstance(); if (!inst) return;
+  const el = document.getElementById('presidentialContent');
+  const pres = inst.presidential;
+  const pop = totalPop(inst);
+  const QUAL_REGIONS = 10;
+
+  const round1Top2 = [...pres.candidates].filter(c => c.isQualified).slice(0, 2);
+
+  let html = `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <span class="card-title">Résultats présidentiels — ${inst.year}</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-sm" onclick="openPresidentialInput()">✎ Modifier</button>
+          <button class="btn btn-sm btn-export" onclick="exportPresidential()">⬇ Excel résultats</button>
+          <button class="btn btn-sm btn-export" onclick="downloadPresidentialTemplate()">⬇ Template vierge</button>
+          <label class="btn btn-sm btn-export" style="cursor:pointer">⬆ Importer<input type="file" accept=".xlsx,.xls" onchange="importPresidentialTemplate(event)" style="display:none"></label>
+        </div>
+      </div>
+      <div class="card-body">
+        <div style="font-family:var(--serif);font-size:13px;color:var(--text3);margin-bottom:12px">PREMIER TOUR — Qualification : >20% dans ≥${QUAL_REGIONS} régions</div>
+
+        ${pres.candidates.map(c => {
+          const qualN = c.qualifiedRegions?.length || 0;
+          return `<div class="cand-bar" style="border-left:3px solid ${c.color}">
+            <div class="cand-bar-top">
+              <div>
+                <span class="cand-name">${c.name}</span>
+                ${c.coalition ? `<span style="color:var(--text3);font-size:11px;margin-left:6px">${c.coalition}</span>` : ''}
+                ${c.isQualified ? `<span class="badge valid-yes" style="border-color:var(--green);margin-left:8px">✓ Qualifié (${qualN} régions)</span>` : `<span class="badge valid-no" style="border-color:var(--red);margin-left:8px">✗ Non qualifié (${qualN}/${QUAL_REGIONS})</span>`}
+              </div>
+              <span class="cand-pct" style="color:${c.color}">${c.pct_national?.toFixed(2)}%</span>
+            </div>
+            <div class="bar-track" style="height:8px">
+              <div class="bar-fill" style="width:${c.pct_national}%;background:${c.color}"></div>
+            </div>
+          </div>`;
+        }).join('')}
+
+        ${pres.round1_winner ? `
+          <div style="background:rgba(76,172,106,.1);border:1px solid var(--green);border-radius:4px;padding:12px;margin-top:12px">
+            <div style="color:var(--green);font-family:var(--serif);font-size:15px">✓ Élu au premier tour : ${pres.candidates.find(c=>c.id===pres.round1_winner)?.name}</div>
+          </div>
+        ` : round1Top2.length >= 2 ? `
+          <div style="background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.3);border-radius:4px;padding:12px;margin-top:12px">
+            <div style="color:var(--gold);font-family:var(--serif);font-size:13px;margin-bottom:10px">Ballottage : ${round1Top2[0].name} vs ${round1Top2[1].name}</div>
+            ${pres.round2 ? '' : `<button class="btn btn-sm btn-primary" onclick="openRound2()">Saisir le 2ème tour</button>`}
+          </div>
+        ` : ''}
+      </div>
+    </div>
+
+    <!-- Qualification par région -->
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header"><span class="card-title">Qualification par région</span></div>
+      <div class="card-body" style="overflow-x:auto">
+        <table>
+          <thead><tr>
+            <th>Région</th>
+            ${pres.candidates.map(c => `<th style="color:${c.color}">${c.name}</th>`).join('')}
+            <th>Candidat en tête</th>
+          </tr></thead>
+          <tbody>
+          ${inst.regions.map(r => {
+            let best = null, bestPct = -1;
+            pres.candidates.forEach(c => {
+              const pct = c.scores?.[r.id] || 0;
+              if (pct > bestPct) { bestPct = pct; best = c; }
+            });
+            return `<tr>
+              <td style="font-family:var(--serif)">${r.name}</td>
+              ${pres.candidates.map(c => {
+                const pct = c.scores?.[r.id] || 0;
+                const qualified = pct > 20;
+                return `<td style="font-family:var(--mono);color:${qualified ? c.color : 'var(--text3)'}">
+                  ${pct.toFixed(1)}%${qualified ? ' ✓' : ''}
+                </td>`;
+              }).join('')}
+              <td style="color:${best?.color}">${best?.name || '—'}</td>
+            </tr>`;
+          }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  // Round 2
+  if (!pres.round1_winner && pres.round2) {
+    const r2 = pres.round2;
+    const c1 = pres.candidates.find(c => c.id === r2.cand1);
+    const c2 = pres.candidates.find(c => c.id === r2.cand2);
+    const winner = r2.winner ? pres.candidates.find(c => c.id === r2.winner) : null;
+    html += `
+      <div class="card">
+        <div class="card-header"><span class="card-title">Second Tour</span></div>
+        <div class="card-body">
+          ${[c1,c2].filter(Boolean).map(c => `
+            <div class="cand-bar" style="border-left:3px solid ${c.color}">
+              <div class="cand-bar-top">
+                <span class="cand-name">${c.name}</span>
+                <span class="cand-pct" style="color:${c.color}">${(r2.scores?.[c.id] || 0).toFixed(2)}%</span>
+              </div>
+              <div class="bar-track" style="height:8px">
+                <div class="bar-fill" style="width:${r2.scores?.[c.id] || 0}%;background:${c.color}"></div>
+              </div>
+            </div>
+          `).join('')}
+          ${winner ? `
+            <div style="background:rgba(76,172,106,.1);border:1px solid var(--green);border-radius:4px;padding:12px;margin-top:12px">
+              <div style="color:var(--green);font-family:var(--serif);font-size:15px">✓ Président élu : ${winner.name}</div>
+            </div>
+          ` : ''}
+        </div>
+      </div>`;
+  } else if (!pres.round1_winner && round1Top2.length >= 2 && !pres.round2) {
+    // Show round 2 input inline
+    html += `<div id="round2InputSection"></div>`;
+  }
+
+  el.innerHTML = html;
+}
+
+function openRound2() {
+  const inst = getInstance(); if (!inst) return;
+  const pres = inst.presidential;
+  const top2 = [...pres.candidates].filter(c => c.isQualified).slice(0, 2);
+  if (top2.length < 2) return alert('Pas assez de candidats qualifiés');
+
+  openModal('Second Tour', `
+    <div class="info-pill">${top2[0].name} vs ${top2[1].name} — Score national (pondéré par population)</div>
+    ${top2.map(c => `
+      <div class="form-group" style="margin-bottom:12px">
+        <label style="color:${c.color};font-size:13px">${c.name}</label>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="number" id="r2_${c.id}" value="50" min="0" max="100" step="0.1" style="width:100px">
+          <span style="color:var(--text3)">%</span>
+        </div>
+      </div>
+    `).join('')}
+    <button class="btn btn-primary" onclick="saveRound2('${top2[0].id}','${top2[1].id}')">✓ Valider</button>
+  `);
+}
+
+function saveRound2(id1, id2) {
+  const inst = getInstance(); if (!inst) return;
+  const s1 = parseFloat(document.getElementById('r2_' + id1).value) || 0;
+  const s2 = parseFloat(document.getElementById('r2_' + id2).value) || 0;
+  const total = s1 + s2;
+  const n1 = total > 0 ? (s1 / total * 100) : 50;
+  const n2 = total > 0 ? (s2 / total * 100) : 50;
+  inst.presidential.round2 = {
+    cand1: id1, cand2: id2,
+    scores: { [id1]: +n1.toFixed(2), [id2]: +n2.toFixed(2) },
+    winner: n1 > 50 ? id1 : id2
+  };
+  saveState(); closeModal(); renderPresidentialResults();
+}
+
+// ════════════════════════════════════════════
+// HEMICYCLE SVG  — radial arc layout
+// ════════════════════════════════════════════
+// Groups are sorted left→right. Each group occupies a contiguous angular
+// wedge, and within that wedge seats are distributed across ALL rows
+// (innermost to outermost), so a group always appears as a solid block
+// from one angle to another — never bleeding across rows.
+
+function hemicycleSVG(seats, groups, width, height) {
+  if (!seats || seats < 1) return `<svg viewBox="0 0 ${width||800} ${height||440}"></svg>`;
+  width  = width  || 800;
+  height = height || 440;
+
+  const cx = width / 2;
+  const MARGIN = width * 0.07;
+  const maxR_target = width / 2 - MARGIN;
+
+  const NUM_ROWS = seats >= 800 ? 12 : seats >= 400 ? 9 : 6;
+
+  const R0     = maxR_target * 0.32;
+  const R_STEP = (maxR_target - R0) / (NUM_ROWS - 1);
+
+  const outerCirc = maxR_target * Math.PI;
+  const DOT_R = Math.min(R_STEP * 0.68, outerCirc / seats * 0.66);
+
+  const rowRadii = Array.from({length: NUM_ROWS}, (_, i) => R0 + i * R_STEP);
+
+  // Each row gets capacity proportional to its arc length
+  const rowArc      = rowRadii.map(R => R * Math.PI);
+  const totalArc    = rowArc.reduce((a,b) => a+b, 0);
+  const rowSeats    = rowArc.map(arc => Math.max(1, Math.round(arc / totalArc * seats)));
+
+  // Fix rounding
+  let diff = seats - rowSeats.reduce((a,b) => a+b, 0);
+  const sorted_i = rowArc.map((a,i) => i).sort((a,b) => rowArc[b]-rowArc[a]);
+  let si = 0;
+  while (diff !== 0) {
+    const i = sorted_i[si % NUM_ROWS];
+    rowSeats[i] += diff > 0 ? 1 : -1;
+    diff        += diff > 0 ? -1 : 1;
+    si++;
+  }
+
+  // Baseline: outermost row reaches cy - maxR_target at its apex.
+  // We need that apex + DOT_R + 8px padding to fit within height.
+  // So cy = (maxR_target + DOT_R + 8) ideally, but clamp to height*0.97 max.
+  const cy = Math.max(maxR_target + DOT_R + 8, height * 0.94);
+
+  // Groups in their given order (left → right = index 0 → last)
+  const orderedGroups = groups.filter(g => g.count > 0);
+  const totalSeatsCheck = orderedGroups.reduce((s,g) => s + g.count, 0);
+  if (totalSeatsCheck === 0) return `<svg viewBox="0 0 ${width} ${height}"></svg>`;
+
+  const groupSpans = [];
+  let cumFrac = 0;
+  orderedGroups.forEach(g => {
+    const frac = g.count / totalSeatsCheck;
+    groupSpans.push({ color: g.color, start: cumFrac, end: cumFrac + frac });
+    cumFrac += frac;
+  });
+
+  function colorForAngleFrac(frac) {
+    for (const gs of groupSpans) {
+      if (frac >= gs.start && frac < gs.end + 0.00001) return gs.color;
+    }
+    return groupSpans[groupSpans.length-1]?.color || '#444';
+  }
+
+  // Generate dots
+  const dots = [];
+  rowSeats.forEach((n, rowIdx) => {
+    const R    = rowRadii[rowIdx];
+    const dotR = Math.max(3.5, Math.min(DOT_R, R * Math.PI / n / 2 - 0.3));
+    for (let i = 0; i < n; i++) {
+      const theta   = Math.PI + (i / (n - 1 || 1)) * Math.PI;
+      const angFrac = i / (n - 1 || 1);
+      const x = cx + R * Math.cos(theta);
+      const y = cy + R * Math.sin(theta);
+      dots.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR.toFixed(1)}" fill="${colorForAngleFrac(angFrac)}" opacity="0.93"/>`);
+    }
+  });
+
+  // Decorative elements
+  const arcR    = maxR_target + 4;
+  const arcPath = `M ${(cx - arcR).toFixed(1)} ${cy.toFixed(1)} A ${arcR.toFixed(1)} ${arcR.toFixed(1)} 0 0 1 ${(cx + arcR).toFixed(1)} ${cy.toFixed(1)}`;
+  const majLine = `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(cy - maxR_target - 10).toFixed(1)}" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" stroke-dasharray="5,4"/>`;
+  const arcSVG  = `<path d="${arcPath}" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1.5"/>`;
+  const baseSVG = `<line x1="${(cx-arcR-4).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx+arcR+4).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
+
+  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
+    ${arcSVG}${baseSVG}${majLine}${dots.join('')}
+  </svg>`;
+}
+
+// ════════════════════════════════════════════
+// PARLEMENT NATIONAL
+// ════════════════════════════════════════════
+
+function renderParlementNational() {
+  const inst = getInstance(); if (!inst) return;
+  const el = document.getElementById('parlementNationalContent');
+
+  if (!inst.legislative) {
+    el.innerHTML = `<div class="card"><div class="card-body"><div class="empty">Résultats non disponibles.</div></div></div>`;
+    return;
+  }
+
+  // Aggregate seats by party then by coalition
+  const partySeatsChambre = {}, partySeatsSenat = {};
+  Object.entries(inst.legislative.results).forEach(([rId, rRes]) => {
+    Object.entries(rRes).forEach(([pId, res]) => {
+      partySeatsChambre[pId] = (partySeatsChambre[pId] || 0) + res.seats_chambre;
+      partySeatsSenat[pId] = (partySeatsSenat[pId] || 0) + res.seats_senat;
+    });
+  });
+
+  // Coal groups
+  const chambGroups = buildCoalGroups(inst, partySeatsChambre);
+  const senatGroups = buildCoalGroups(inst, partySeatsSenat);
+  const totalChambre = Object.values(partySeatsChambre).reduce((a,b)=>a+b,0);
+  const totalSenat = Object.values(partySeatsSenat).reduce((a,b)=>a+b,0);
+
+  el.innerHTML = `
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;margin-bottom:24px;overflow:visible">
+      <div style="padding:13px 20px;border-bottom:1px solid var(--border);background:var(--bg3);border-radius:6px 6px 0 0;display:flex;align-items:center;justify-content:space-between">
+        <span style="font-family:var(--serif);font-size:16px;font-weight:600;color:var(--text)">Chambre des Peuples</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--text3)">${totalChambre} sièges · majorité ${Math.ceil(totalChambre/2)+1}</span>
+      </div>
+      <div style="width:100%;box-sizing:border-box">
+        <div id="hemi_chambre" style="width:100%;line-height:0"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;padding:16px 20px;justify-content:center">
+          ${chambGroups.map(g => `<div style="display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:13px">
+            <span style="width:12px;height:12px;border-radius:50%;background:${g.color};flex-shrink:0;display:inline-block"></span>
+            <span style="color:var(--text)">${g.name}</span>
+            <strong>${g.count}</strong>
+            <span style="color:var(--text3)">${(g.count/totalChambre*100).toFixed(1)}%</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;overflow:visible">
+      <div style="padding:13px 20px;border-bottom:1px solid var(--border);background:var(--bg3);border-radius:6px 6px 0 0;display:flex;align-items:center;justify-content:space-between">
+        <span style="font-family:var(--serif);font-size:16px;font-weight:600;color:var(--text)">Sénat des Nations</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--text3)">${totalSenat} sièges · majorité ${Math.ceil(totalSenat/2)+1}</span>
+      </div>
+      <div style="width:100%;box-sizing:border-box">
+        <div id="hemi_senat" style="width:100%;line-height:0"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;padding:16px 20px;justify-content:center">
+          ${senatGroups.map(g => `<div style="display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:13px">
+            <span style="width:12px;height:12px;border-radius:50%;background:${g.color};flex-shrink:0;display:inline-block"></span>
+            <span style="color:var(--text)">${g.name}</span>
+            <strong>${g.count}</strong>
+            <span style="color:var(--text3)">${(g.count/totalSenat*100).toFixed(1)}%</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Use rAF to get the real container width after layout
+  requestAnimationFrame(() => {
+    const cEl = document.getElementById('hemi_chambre');
+    const sEl = document.getElementById('hemi_senat');
+    if (cEl) {
+      const w = Math.max(cEl.offsetWidth, 600);
+      const h = Math.round(w * 0.52);
+      cEl.innerHTML = hemicycleSVG(totalChambre, chambGroups, w, h);
+    }
+    if (sEl) {
+      const w = Math.max(sEl.offsetWidth, 600);
+      const h = Math.round(w * 0.52);
+      sEl.innerHTML = hemicycleSVG(totalSenat, senatGroups, w, h);
+    }
+  });
+}
+
+function buildCoalGroups(inst, seatMap) {
+  const groups = {};
+  inst.coalitions.forEach(c => {
+    const ori = getOrientation(c.orientation);
+    groups[c.id] = { name: c.short, color: c.color, count: 0, order: ori.order };
+  });
+  groups['_none'] = { name: 'Non-aff.', color: '#5a5650', count: 0, order: 100 };
+
+  Object.entries(seatMap).forEach(([pId, seats]) => {
+    const party = inst.parties.find(p => p.id === pId);
+    const key = party?.coalitionId || '_none';
+    if (!groups[key]) groups[key] = { name: '?', color: '#5a5650', count: 0, order: 100 };
+    groups[key].count += seats;
+  });
+
+  // Sort left→right by orientation order (EG=0 … ED=6, non-affiliés en dernier)
+  return Object.values(groups)
+    .filter(g => g.count > 0)
+    .sort((a, b) => a.order - b.order);
+}
+
+// ════════════════════════════════════════════
+// REGIONAL HEMICYCLE
+// ════════════════════════════════════════════
+
+function populateRegionalSelect() {
+  const inst = getInstance(); if (!inst) return;
+  const sel = document.getElementById('regionalSelect');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— Sélectionner une région —</option>' +
+    inst.regions.map(r => `<option value="${r.id}" ${r.id===prev?'selected':''}>${r.name}</option>`).join('');
+}
+
+function renderRegionalSelect() {
+  populateRegionalSelect();
+}
+
+function renderRegionalHemicycle() {
+  const inst = getInstance(); if (!inst) return;
+  const rId = document.getElementById('regionalSelect').value;
+  const el = document.getElementById('regionalHemicycleContent');
+  if (!rId) { el.innerHTML = '<div class="empty">Sélectionnez une région</div>'; return; }
+
+  const region = inst.regions.find(r => r.id === rId);
+  const parties = inst.parties.filter(p => p.regionId === rId);
+  const totalSeats = region.seats_regional;
+
+  let groups = [];
+  if (inst.legislative?.results?.[rId]) {
+    parties.forEach(p => {
+      const res = inst.legislative.results[rId][p.id];
+      if (res && res.seats_regional > 0) {
+        groups.push({ name: p.short, fullName: p.name, color: p.color, count: res.seats_regional });
+      }
+    });
+  } else {
+    // Equal distribution for display
+    const perParty = Math.floor(totalSeats / Math.max(1, parties.length));
+    parties.forEach(p => groups.push({ name: p.short, fullName: p.name, color: p.color, count: perParty }));
+  }
+
+  const totalShown = groups.reduce((s,g) => s+g.count, 0);
+
+  el.innerHTML = `
+    <div style="font-family:var(--serif);font-size:14px;color:var(--text);margin-bottom:8px">${region.name} — ${totalSeats} sièges</div>
+    ${inst.legislative?.results?.[rId] ? '' : '<div class="info-pill">Résultats non disponibles.</div>'}
+    <div class="hemicycle-container" id="hemi_region"></div>
+    <div class="hemicycle-legend" style="margin-top:8px">
+      ${groups.map(g => `<div class="leg-item"><span class="dot" style="background:${g.color}"></span><strong style="color:var(--text)">${g.name}</strong> <span style="color:var(--text2);font-weight:400">${g.fullName}</span> <strong style="margin-left:4px">${g.count}</strong></div>`).join('')}
+    </div>
+    <table style="margin-top:16px">
+      <thead><tr><th>Parti</th><th>Sièges</th><th>%</th></tr></thead>
+      <tbody>
+      ${groups.map(g => `<tr>
+        <td><span class="dot" style="background:${g.color}"></span><strong>${g.name}</strong> <span style="color:var(--text3);font-size:11px">${g.fullName}</span></td>
+        <td style="font-family:var(--mono)">${g.count}</td>
+        <td style="font-family:var(--mono)">${totalShown > 0 ? ((g.count/totalShown)*100).toFixed(1) : 0}%</td>
+      </tr>`).join('')}
+      </tbody>
+    </table>
+  `;
+
+  document.getElementById('hemi_region').innerHTML = hemicycleSVG(totalShown, groups, 560, 320);
+}
+
+// ════════════════════════════════════════════
+// MODAL
+// ════════════════════════════════════════════
+
+function openModal(title, body, maxWidth) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = body;
+  if (maxWidth) document.getElementById('modalBox').style.maxWidth = maxWidth;
+  else document.getElementById('modalBox').style.maxWidth = '700px';
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').style.display = 'none';
+}
+
+// ════════════════════════════════════════════
+// EXPORTS
+// ════════════════════════════════════════════
+
+function exportLegislative() {
+  if (currentRole !== 'admin') return;
+  const inst = getInstance(); if (!inst || !inst.legislative) return alert('Pas de résultats législatifs');
+
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: By region/party
+  const rows = [['Région', 'Parti', 'Sigle', 'Coalition', '% Vote', '% Normalisé', 'Sièges Chambre', 'Sièges Sénat', 'Sièges Régional']];
+  inst.regions.forEach(r => {
+    inst.parties.filter(p => p.regionId === r.id).forEach(p => {
+      const res = inst.legislative.results[r.id]?.[p.id];
+      if (!res) return;
+      const coal = p.coalitionId ? inst.coalitions.find(c => c.id === p.coalitionId) : null;
+      rows.push([r.name, p.name, p.short, coal?.name || '—', res.pct, res.pct_norm, res.seats_chambre, res.seats_senat, res.seats_regional]);
+    });
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Résultats détaillés');
+
+  // Sheet 2: By coalition
+  const coalRows = [['Coalition', 'Sigle', 'Chambre des Peuples', '% Chambre', 'Sénat des Nations', '% Sénat']];
+  const coalAgg = {};
+  inst.coalitions.forEach(c => coalAgg[c.id] = { name: c.name, short: c.short, chambre: 0, senat: 0 });
+  coalAgg['_'] = { name: 'Non-affiliés', short: '—', chambre: 0, senat: 0 };
+  Object.values(inst.legislative.results).forEach(rRes => {
+    Object.entries(rRes).forEach(([pId, res]) => {
+      const p = inst.parties.find(p => p.id === pId);
+      const key = p?.coalitionId || '_';
+      if (coalAgg[key]) { coalAgg[key].chambre += res.seats_chambre; coalAgg[key].senat += res.seats_senat; }
+    });
+  });
+  const tC = Object.values(coalAgg).reduce((s,c) => s+c.chambre, 0);
+  const tS = Object.values(coalAgg).reduce((s,c) => s+c.senat, 0);
+  Object.values(coalAgg).filter(c => c.chambre+c.senat > 0).forEach(c => {
+    coalRows.push([c.name, c.short, c.chambre, tC > 0 ? +(c.chambre/tC*100).toFixed(2) : 0, c.senat, tS > 0 ? +(c.senat/tS*100).toFixed(2) : 0]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(coalRows), 'Par coalition');
+
+  XLSX.writeFile(wb, `kanata_legislatives_${inst.year}.xlsx`);
+}
+
+function exportPresidential() {
+  if (currentRole !== 'admin') return;
+  const inst = getInstance(); if (!inst || !inst.presidential) return alert('Pas de résultats présidentiels');
+  const pres = inst.presidential;
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: National scores
+  const natRows = [['Candidat', 'Coalition', '% National', 'Régions qualifiées', 'Qualifié', 'Statut']];
+  pres.candidates.forEach(c => {
+    natRows.push([c.name, c.coalition || '—', c.pct_national, c.qualifiedRegions?.length || 0, c.isQualified ? 'Oui' : 'Non',
+      pres.round1_winner === c.id ? 'Élu au 1er tour' : pres.round2?.winner === c.id ? 'Élu au 2ème tour' : '']);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(natRows), 'Résultats nationaux');
+
+  // Sheet 2: By region
+  const regHeader = ['Région', 'Population', ...pres.candidates.map(c => c.name + ' (%)')];
+  const regRows = [regHeader];
+  inst.regions.forEach(r => {
+    regRows.push([r.name, r.population, ...pres.candidates.map(c => c.scores?.[r.id] || 0)]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(regRows), 'Scores par région');
+
+  // Sheet 2nd round
+  if (pres.round2) {
+    const r2Rows = [['Candidat', '% 2ème tour', 'Élu']];
+    [pres.round2.cand1, pres.round2.cand2].forEach(id => {
+      const c = pres.candidates.find(c => c.id === id);
+      r2Rows.push([c?.name, pres.round2.scores?.[id] || 0, pres.round2.winner === id ? 'Oui' : 'Non']);
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(r2Rows), '2ème tour');
+  }
+
+  XLSX.writeFile(wb, `kanata_presidentielles_${inst.year}.xlsx`);
+}
+
+function exportPartiesCoalitions() {
+  if (currentRole !== 'admin') return;
+  const inst = getInstance(); if (!inst) return;
+  const wb = XLSX.utils.book_new();
+
+  const pRows = [['Parti', 'Sigle', 'Couleur', 'Région', 'Coalition']];
+  inst.parties.forEach(p => {
+    const reg = inst.regions.find(r => r.id === p.regionId);
+    const coal = inst.coalitions.find(c => c.id === p.coalitionId);
+    pRows.push([p.name, p.short, p.color, reg?.name || '—', coal?.name || '—']);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(pRows), 'Partis');
+
+  const cRows = [['Coalition', 'Sigle', 'Couleur', 'Nombre de partis', 'Régions représentées']];
+  inst.coalitions.forEach(c => {
+    const parties = inst.parties.filter(p => p.coalitionId === c.id);
+    const regions = [...new Set(parties.map(p => p.regionId))].map(rId => inst.regions.find(r=>r.id===rId)?.name).join(', ');
+    cRows.push([c.name, c.short, c.color, parties.length, regions]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cRows), 'Coalitions');
+
+  XLSX.writeFile(wb, `kanata_partis_coalitions_${inst.year}.xlsx`);
+}
+
+function exportAll() {
+  if (currentRole !== 'admin') return;
+  const inst = getInstance(); if (!inst) return alert('Aucune instance sélectionnée');
+  exportPartiesCoalitions();
+  if (inst.legislative) exportLegislative();
+  if (inst.presidential) exportPresidential();
+}
+
+// ════════════════════════════════════════════
+// PARTY TEMPLATE EXCEL — download & import
+// ════════════════════════════════════════════
+
+function downloadPartyTemplate() {
+  if (currentRole !== 'admin') return;
+  const inst = getInstance(); if (!inst) return;
+  const wb = XLSX.utils.book_new();
+
+  // ── Instructions ──
+  const instrRows = [
+    ['TEMPLATE PARTIS RÉGIONAUX — ' + inst.year],
+    [''],
+    ['INSTRUCTIONS :'],
+    ['1. Feuille "Partis" : chaque ligne = un parti. Remplissez toutes les colonnes.'],
+    ['   - REGION_ID : copier exactement depuis la feuille "Régions"'],
+    ['   - COALITION_ID : copier depuis la feuille "Coalitions" (laisser vide si non affilié)'],
+    ['   - Couleur : code hex, ex: #4c7ac9'],
+    ['   - Sigle : 2-5 caractères'],
+    ['2. Ne pas modifier les colonnes REGION_ID ni COALITION_ID dans les feuilles de référence.'],
+    ['3. Importer via le bouton "Importer" sur la page Partis.'],
+    ['4. Les partis existants seront CONSERVÉS. Les nouveaux seront ajoutés.'],
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(instrRows), 'Instructions');
+
+  // ── Regions reference ──
+  const regHeader = ['REGION_ID', 'Nom de la région', 'Population', 'Sièges régional'];
+  const regRows = [regHeader, ...inst.regions.map(r => [r.id, r.name, r.population, r.seats_regional])];
+  const wsReg = XLSX.utils.aoa_to_sheet(regRows);
+  wsReg['!cols'] = [{ wch: 14 }, { wch: 38 }, { wch: 14 }, { wch: 16 }];
+  XLSX.utils.book_append_sheet(wb, wsReg, 'Régions');
+
+  // ── Coalitions reference ──
+  const coalHeader = ['COALITION_ID', 'Nom', 'Sigle', 'Couleur'];
+  const coalRows = [coalHeader, ...inst.coalitions.map(c => [c.id, c.name, c.short, c.color])];
+  const wsCoal = XLSX.utils.aoa_to_sheet(coalRows);
+  wsCoal['!cols'] = [{ wch: 14 }, { wch: 30 }, { wch: 10 }, { wch: 10 }];
+  XLSX.utils.book_append_sheet(wb, wsCoal, 'Coalitions');
+
+  // ── Parties to fill ── (pre-fill existing parties, blank rows for new ones)
+  const partyHeader = ['REGION_ID', 'Région (info)', 'Nom du parti', 'Sigle', 'Couleur (#hex)', 'COALITION_ID', 'Coalition (info)'];
+  const partyRows = [partyHeader];
+
+  // Pre-fill existing parties
+  inst.parties.forEach(p => {
+    const reg = inst.regions.find(r => r.id === p.regionId);
+    const coal = inst.coalitions.find(c => c.id === p.coalitionId);
+    partyRows.push([p.regionId, reg?.name || '', p.name, p.short, p.color, p.coalitionId || '', coal?.name || '']);
+  });
+
+  // Add blank template rows for each region (5 blank rows total as example)
+  if (inst.parties.length === 0) {
+    inst.regions.forEach(r => {
+      partyRows.push([r.id, r.name, '', '', '#4c7ac9', '', '']);
+    });
+  } else {
+    // 5 blank example rows
+    for (let i = 0; i < 5; i++) {
+      partyRows.push(['', '(copier REGION_ID depuis feuille Régions)', '', '', '#4c7ac9', '', '']);
+    }
+  }
+
+  const wsParty = XLSX.utils.aoa_to_sheet(partyRows);
+  wsParty['!cols'] = [{ wch: 14 }, { wch: 30 }, { wch: 30 }, { wch: 8 }, { wch: 12 }, { wch: 14 }, { wch: 25 }];
+  XLSX.utils.book_append_sheet(wb, wsParty, 'Partis');
+
+  XLSX.writeFile(wb, `kanata_template_partis_${inst.year}.xlsx`);
+}
+
+function importPartyTemplate(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const inst = getInstance(); if (!inst) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'binary' });
+      const ws = wb.Sheets['Partis'];
+      if (!ws) throw new Error('Feuille "Partis" introuvable');
+
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 }).slice(1); // skip header
+      let added = 0, skipped = 0;
+
+      rows.forEach(row => {
+        const regionId   = String(row[0] || '').trim();
+        const name       = String(row[2] || '').trim();
+        const short      = String(row[3] || '').trim();
+        const color      = String(row[4] || '#888').trim();
+        const coalitionId = String(row[5] || '').trim() || null;
+
+        // Skip blank or incomplete rows
+        if (!regionId || !name || !short) { skipped++; return; }
+
+        // Validate region exists
+        const region = inst.regions.find(r => r.id === regionId);
+        if (!region) { skipped++; return; }
+
+        // Validate coalition if provided
+        const validCoalId = coalitionId && inst.coalitions.find(c => c.id === coalitionId)
+          ? coalitionId : null;
+
+        // Skip duplicates (same name + same region)
+        const exists = inst.parties.find(p => p.name === name && p.regionId === regionId);
+        if (exists) {
+          // Update existing party instead of duplicating
+          Object.assign(exists, { short, color: color.startsWith('#') ? color : '#' + color, coalitionId: validCoalId });
+          return;
+        }
+
+        inst.parties.push({
+          id: uid(),
+          name,
+          short,
+          color: color.startsWith('#') ? color : '#' + color,
+          regionId,
+          coalitionId: validCoalId,
+        });
+        added++;
+      });
+
+      saveState();
+      renderParties();
+      populateRegionFilter();
+      alert(`✓ Import terminé : ${added} parti(s) ajouté(s), ${skipped} ligne(s) ignorée(s).`);
+    } catch (err) {
+      alert('Erreur d\'importation : ' + err.message);
+    }
+  };
+  reader.readAsBinaryString(file);
+  event.target.value = '';
+}
+
+
+function saveJSON() {
+  if (currentRole !== 'admin') return;
+  const json = JSON.stringify(state, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'kanata_sauvegarde.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function loadJSON(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const loaded = JSON.parse(e.target.result);
+      if (!loaded.instances) throw new Error('Format invalide');
+      if (!confirm(`Charger cette sauvegarde ? (${loaded.instances.length} instance(s))\nAttention : les données actuelles seront remplacées.`)) return;
+      state = loaded;
+      if (!state.currentInstance && state.instances.length)
+        state.currentInstance = state.instances[state.instances.length - 1].id;
+      saveState();
+      renderInstanceBar();
+      populateRegionFilter();
+      populateRegionalSelect();
+      renderAll();
+      alert('✓ Sauvegarde chargée avec succès.');
+    } catch(err) {
+      alert('Erreur : fichier JSON invalide.\n' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = ''; // allow re-uploading same file
+}
+
+// ════════════════════════════════════════════
+// EXCEL TEMPLATE DOWNLOAD & IMPORT
+// ════════════════════════════════════════════
+
+// ── LÉGISLATIVES ─────────────────────────────
+
+function downloadLegislativeTemplate() {
+  if (currentRole !== 'admin') return;
+  const inst = getInstance(); if (!inst) return;
+
+  const wb = XLSX.utils.book_new();
+
+  // ── Instructions sheet ──
+  const instrRows = [
+    ['TEMPLATE LÉGISLATIVES — ' + inst.year],
+    [''],
+    ['INSTRUCTIONS :'],
+    ['1. Remplissez les colonnes "% Vote" pour chaque parti dans sa région.'],
+    ['2. Les pourcentages ne doivent pas obligatoirement totaliser 100 % (normalisation automatique).'],
+    ['3. Laissez 0 si le parti ne se présente pas ou n\'obtient pas de score.'],
+    ['4. Ne modifiez PAS les colonnes REGION_ID, PARTY_ID ni les en-têtes.'],
+    ['5. Sauvegardez le fichier et importez-le via le bouton "Importer template".'],
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(instrRows), 'Instructions');
+
+  // ── Data sheet ──
+  const header = ['REGION_ID', 'Région', 'PARTY_ID', 'Parti', 'Sigle', 'Coalition', '% Vote'];
+  const dataRows = [header];
+  inst.regions.forEach(r => {
+    const rParties = inst.parties.filter(p => p.regionId === r.id);
+    if (rParties.length === 0) return;
+    rParties.forEach(p => {
+      const coal = p.coalitionId ? inst.coalitions.find(c => c.id === p.coalitionId) : null;
+      // Pre-fill with existing results if any
+      const existing = inst.legislative?.results?.[r.id]?.[p.id]?.pct || 0;
+      dataRows.push([r.id, r.name, p.id, p.name, p.short, coal?.name || '—', existing]);
+    });
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(dataRows);
+  // Style header row (set column widths)
+  ws['!cols'] = [{ wch: 14 }, { wch: 22 }, { wch: 14 }, { wch: 28 }, { wch: 8 }, { wch: 24 }, { wch: 10 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Résultats');
+
+  XLSX.writeFile(wb, `kanata_template_legislatives_${inst.year}.xlsx`);
+}
+
+function importLegislativeTemplate(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const inst = getInstance(); if (!inst) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'binary' });
+      const ws = wb.Sheets['Résultats'];
+      if (!ws) throw new Error('Feuille "Résultats" introuvable');
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      if (rows.length < 2) throw new Error('Fichier vide');
+
+      // Parse: REGION_ID col0, PARTY_ID col2, % col6
+      const parsed = {}; // {regionId: {partyId: pct}}
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const rId = String(row[0] || '').trim();
+        const pId = String(row[2] || '').trim();
+        const pct = parseFloat(row[6]) || 0;
+        if (!rId || !pId) continue;
+        if (!parsed[rId]) parsed[rId] = {};
+        parsed[rId][pId] = pct;
+      }
+
+      // Simulate election with parsed data (same logic as saveLegislative but from object)
+      inst.legislative = { results: {} };
+      inst.regions.forEach(r => {
+        const rParties = inst.parties.filter(p => p.regionId === r.id);
+        const chambreTotal = getRegionChambreSeats(inst, r);
+        const senatTotal = senatSeatsPerRegion();
+        const regTotal = r.seats_regional;
+        let totalPct = 0;
+        const pcts = {};
+        rParties.forEach(p => {
+          pcts[p.id] = Math.max(0, parsed[r.id]?.[p.id] || 0);
+          totalPct += pcts[p.id];
+        });
+        inst.legislative.results[r.id] = {};
+        rParties.forEach(p => {
+          const norm = totalPct > 0 ? pcts[p.id] / totalPct : 0;
+          inst.legislative.results[r.id][p.id] = {
+            pct: pcts[p.id],
+            pct_norm: +(norm * 100).toFixed(2),
+            seats_chambre: Math.round(norm * chambreTotal),
+            seats_senat: Math.round(norm * senatTotal),
+            seats_regional: Math.round(norm * regTotal),
+          };
+        });
+      });
+
+      saveState();
+      renderLegislativeResults();
+      alert('✓ Résultats législatifs importés avec succès.');
+    } catch(err) {
+      alert('Erreur d\'importation : ' + err.message);
+    }
+  };
+  reader.readAsBinaryString(file);
+  event.target.value = '';
+}
+
+// ── PRÉSIDENTIELLES ──────────────────────────
+
+function downloadPresidentialTemplate() {
+  if (currentRole !== 'admin') return;
+  const inst = getInstance(); if (!inst) return;
+
+  const wb = XLSX.utils.book_new();
+
+  // Instructions
+  const instrRows = [
+    ['TEMPLATE PRÉSIDENTIELLES — ' + inst.year],
+    [''],
+    ['INSTRUCTIONS :'],
+    ['1. Feuille "Candidats" : renseignez les candidats (1 par ligne).'],
+    ['   - CANDIDATE_ID : ne pas modifier si pré-rempli ; laisser vide pour un nouveau candidat.'],
+    ['   - Couleur : code hex (#RRGGBB).'],
+    ['2. Feuille "Scores" : entrez le % de vote par candidat et par région.'],
+    ['   - Les en-têtes de colonnes candidats doivent correspondre aux CANDIDATE_ID de la feuille Candidats.'],
+    ['3. Qualification : >20% dans ≥10 régions.'],
+    ['4. Importez via "Importer template présidentielles".'],
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(instrRows), 'Instructions');
+
+  // Candidates sheet
+  const existingCands = inst.presidential?.candidates || [];
+  const defaultCands = existingCands.length > 0 ? existingCands : [
+    { id: 'cand_A', name: 'Candidat A', coalition: '', color: '#4c7ac9' },
+    { id: 'cand_B', name: 'Candidat B', coalition: '', color: '#c94c4c' },
+  ];
+  const candHeader = ['CANDIDATE_ID', 'Nom', 'Coalition/Parti', 'Couleur'];
+  const candRows = [candHeader, ...defaultCands.map(c => [c.id, c.name, c.coalition || '', c.color])];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(candRows), 'Candidats');
+
+  // Scores sheet
+  const scoreHeader = ['REGION_ID', 'Région', 'Population', ...defaultCands.map(c => c.id)];
+  const scoreRows = [scoreHeader];
+  inst.regions.forEach(r => {
+    const row = [r.id, r.name, r.population];
+    defaultCands.forEach(c => {
+      row.push(existingCands.length > 0 ? (c.scores?.[r.id] || 0) : 0);
+    });
+    scoreRows.push(row);
+  });
+  const scoreWs = XLSX.utils.aoa_to_sheet(scoreRows);
+  scoreWs['!cols'] = [{ wch: 14 }, { wch: 22 }, { wch: 12 }, ...defaultCands.map(() => ({ wch: 14 }))];
+  XLSX.utils.book_append_sheet(wb, scoreWs, 'Scores');
+
+  XLSX.writeFile(wb, `kanata_template_presidentielles_${inst.year}.xlsx`);
+}
+
+function importPresidentialTemplate(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const inst = getInstance(); if (!inst) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'binary' });
+
+      // Parse candidates
+      const wsCand = wb.Sheets['Candidats'];
+      if (!wsCand) throw new Error('Feuille "Candidats" introuvable');
+      const candRows = XLSX.utils.sheet_to_json(wsCand, { header: 1 }).slice(1);
+      const candidates = candRows
+        .filter(r => String(r[1]||'').trim())
+        .map(r => ({
+          id: String(r[0]||'').trim() || ('cand_' + Math.random().toString(36).substr(2,6)),
+          name: String(r[1]||'').trim(),
+          coalition: String(r[2]||'').trim(),
+          color: String(r[3]||'#888').trim(),
+          scores: {},
+          qualifiedRegions: [],
+          isQualified: false,
+          pct_national: 0,
+        }));
+      if (candidates.length < 2) throw new Error('Au moins 2 candidats requis');
+
+      // Parse scores
+      const wsScore = wb.Sheets['Scores'];
+      if (!wsScore) throw new Error('Feuille "Scores" introuvable');
+      const scoreRows = XLSX.utils.sheet_to_json(wsScore, { header: 1 });
+      const scoreHeader = scoreRows[0] || [];
+      // Map column index → candidate id (columns start at index 3)
+      const colToCand = {};
+      scoreHeader.forEach((h, i) => { if (i >= 3) colToCand[i] = String(h).trim(); });
+
+      for (let i = 1; i < scoreRows.length; i++) {
+        const row = scoreRows[i];
+        const rId = String(row[0]||'').trim();
+        if (!rId) continue;
+        Object.entries(colToCand).forEach(([col, candId]) => {
+          const cand = candidates.find(c => c.id === candId); if (!cand) return;
+          cand.scores[rId] = parseFloat(row[col]) || 0;
+        });
+      }
+
+      // Compute qualification & national %
+      const pop = totalPop(inst);
+      candidates.forEach(c => {
+        const qualRegs = inst.regions.filter(r => (c.scores[r.id] || 0) > 20);
+        c.qualifiedRegions = qualRegs.map(r => r.id);
+        c.isQualified = qualRegs.length >= 10;
+        let wSum = 0;
+        inst.regions.forEach(r => { wSum += (c.scores[r.id] || 0) * r.population; });
+        c.pct_national = +(wSum / pop).toFixed(2);
+      });
+      candidates.sort((a,b) => b.pct_national - a.pct_national);
+      const winner1 = candidates.find(c => c.pct_national > 50 && c.isQualified);
+
+      inst.presidential = { candidates, round1_winner: winner1 ? winner1.id : null, round2: null };
+      saveState();
+      renderPresidentialResults();
+      alert('✓ Résultats présidentiels importés avec succès.');
+    } catch(err) {
+      alert('Erreur d\'importation : ' + err.message);
+    }
+  };
+  reader.readAsBinaryString(file);
+  event.target.value = '';
+}
+
+// ════════════════════════════════════════════
+// COALITION MAP (seats by region)
+// ════════════════════════════════════════════
+
+function renderCoalMap() {
+  const inst = getInstance(); if (!inst) return;
+  const el = document.getElementById('coalmapContent');
+  const seatMap = getChambreSeatMap(inst);
+
+  // Build per-coalition aggregates: chambre seats, senat seats, regions list
+  const coalData = {};
+  inst.coalitions.forEach(c => {
+    coalData[c.id] = { ...c, chambre: 0, senat: 0, regions: [], parties: [] };
+  });
+  coalData['_none'] = { id: '_none', name: 'Non-affiliés', short: '—', color: '#5a5650', chambre: 0, senat: 0, regions: [], parties: [] };
+
+  if (inst.legislative) {
+    // Use actual election results
+    Object.entries(inst.legislative.results).forEach(([rId, rRes]) => {
+      const region = inst.regions.find(r => r.id === rId);
+      // Find dominant coalition in this region (most seats in chambre)
+      let bestCoal = null, bestSeats = -1;
+      Object.entries(rRes).forEach(([pId, res]) => {
+        const party = inst.parties.find(p => p.id === pId);
+        const key = party?.coalitionId || '_none';
+        if (!coalData[key]) return;
+        // aggregate
+        coalData[key].chambre += res.seats_chambre;
+        coalData[key].senat += res.seats_senat;
+        if (res.seats_chambre > bestSeats) { bestSeats = res.seats_chambre; bestCoal = key; }
+      });
+      if (bestCoal && coalData[bestCoal]) {
+        if (!coalData[bestCoal].regions.includes(rId)) coalData[bestCoal].regions.push(rId);
+      }
+    });
+  } else {
+    // No results: count by party affiliation per region
+    inst.regions.forEach(r => {
+      const rParties = inst.parties.filter(p => p.regionId === r.id);
+      const coalCount = {};
+      rParties.forEach(p => {
+        const key = p.coalitionId || '_none';
+        coalCount[key] = (coalCount[key] || 0) + 1;
+      });
+      let dom = null, domN = -1;
+      Object.entries(coalCount).forEach(([k, n]) => { if (n > domN) { domN = n; dom = k; } });
+      if (dom && coalData[dom]) {
+        coalData[dom].chambre += seatMap[r.id] || 0;
+        coalData[dom].senat += 10;
+        coalData[dom].regions.push(r.id);
+      }
+    });
+  }
+
+  const totalChambre = 1140;
+  const totalSenat = senatTotal(inst);
+  const majChambre = Math.ceil(totalChambre / 2) + 1;
+  const majSenat = Math.ceil(totalSenat / 2) + 1;
+
+  const sorted = Object.values(coalData).filter(c => c.chambre + c.senat > 0)
+    .sort((a, b) => b.chambre - a.chambre);
+
+  // Build region attribution table
+  const regionRows = inst.regions.map(r => {
+    // Find which coalition "owns" this region
+    const domCoal = Object.values(coalData).find(c => c.regions.includes(r.id));
+    const chambreSeats = seatMap[r.id] || 0;
+    return { region: r, domCoal, chambreSeats };
+  });
+
+  el.innerHTML = `
+    <div class="grid2" style="margin-bottom:20px">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Sièges par coalition — Chambre</span>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--text3)">majorité : ${majChambre}</span>
+        </div>
+        <div class="card-body">
+          ${sorted.map(c => `
+            <div class="bar-row">
+              <div class="bar-label">
+                <span><span class="dot" style="background:${c.color}"></span><strong style="color:var(--text)">${c.name}</strong>
+                  <span style="color:var(--text3);font-size:11px;margin-left:4px">${c.regions.length} région(s)</span>
+                </span>
+                <span style="font-family:var(--mono)">${c.chambre}
+                  ${c.chambre >= majChambre ? '<span style="color:var(--green);font-size:10px"> ✓ MAJ</span>' : ''}
+                </span>
+              </div>
+              <div class="bar-track" style="height:10px">
+                <div class="bar-fill" style="width:${(c.chambre/totalChambre*100).toFixed(2)}%;background:${c.color}"></div>
+              </div>
+              <div style="font-size:10px;color:var(--text3);margin-top:3px;font-family:var(--mono)">${(c.chambre/totalChambre*100).toFixed(1)}%</div>
+            </div>
+          `).join('')}
+          ${!inst.legislative ? '<div class="info-pill" style="margin-top:10px">Résultats non disponibles.</div>' : ''}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Sièges par coalition — Sénat</span>
+          <span style="font-family:var(--mono);font-size:11px;color:var(--text3)">majorité : ${majSenat}</span>
+        </div>
+        <div class="card-body">
+          ${sorted.map(c => `
+            <div class="bar-row">
+              <div class="bar-label">
+                <span><span class="dot" style="background:${c.color}"></span><strong style="color:var(--text)">${c.name}</strong></span>
+                <span style="font-family:var(--mono)">${c.senat}
+                  ${c.senat >= majSenat ? '<span style="color:var(--green);font-size:10px"> ✓ MAJ</span>' : ''}
+                </span>
+              </div>
+              <div class="bar-track" style="height:10px">
+                <div class="bar-fill" style="width:${(c.senat/totalSenat*100).toFixed(2)}%;background:${c.color}"></div>
+              </div>
+              <div style="font-size:10px;color:var(--text3);margin-top:3px;font-family:var(--mono)">${(c.senat/totalSenat*100).toFixed(1)}%</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Attribution par région</span></div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">
+          ${regionRows.map(({region, domCoal, chambreSeats}) => `
+            <div style="background:var(--bg3);border:1px solid ${domCoal ? domCoal.color + '66' : 'var(--border)'};border-left:4px solid ${domCoal ? domCoal.color : 'var(--border)'};border-radius:5px;padding:12px">
+              <div style="font-family:var(--serif);font-size:13px;color:var(--text);margin-bottom:5px">${region.name}</div>
+              <div style="font-family:var(--mono);font-size:10px;color:var(--text3)">
+                ${chambreSeats} dép. · ${10} sén.
+              </div>
+              <div style="margin-top:6px">
+                ${domCoal ? `<span class="badge" style="border-color:${domCoal.color};color:${domCoal.color}">${domCoal.short}</span>` : '<span style="color:var(--text3);font-size:11px">—</span>'}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════════
+// GOVERNMENT BUILDER
+// ════════════════════════════════════════════
+
+function renderGovernment() {
+  const inst = getInstance(); if (!inst) return;
+  const el = document.getElementById('governmentContent');
+
+  if (inst.government) {
+    renderGovernmentView();
+  } else if (currentRole === 'admin') {
+    renderGovernmentBuilder();
+  } else {
+    el.innerHTML = `<div class="card"><div class="card-body"><div class="empty">Aucun gouvernement constitué pour cette instance.</div></div></div>`;
+  }
+}
+
+function renderGovernmentBuilder() {
+  const inst = getInstance(); if (!inst) return;
+  const el = document.getElementById('governmentContent');
+
+  const totalChambre = 1140;
+  const totalSenat = senatTotal(inst);
+  const majChambre = Math.ceil(totalChambre / 2) + 1;
+  const majSenat = Math.ceil(totalSenat / 2) + 1;
+
+  // Precompute seats per coalition from legislative results
+  const coalSeats = computeCoalSeats(inst);
+
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Constructeur de gouvernement</span>
+      </div>
+      <div class="card-body">
+        <div class="info-pill">Sélectionnez les coalitions qui composent la coalition gouvernementale. Le simulateur calcule automatiquement les sièges combinés et indique si la majorité est atteinte dans chaque chambre.</div>
+
+        <div style="margin-bottom:16px">
+          <label style="font-size:12px;color:var(--text2);margin-bottom:8px;display:block">Premier Ministre (nom)</label>
+          <input id="govPM" placeholder="Nom du Premier Ministre" style="width:280px" value="${inst.government?.pm || ''}">
+        </div>
+
+        <div style="margin-bottom:20px">
+          <label style="font-size:12px;color:var(--text2);margin-bottom:8px;display:block">Composition du gouvernement (détails libres)</label>
+          <textarea id="govDetails" placeholder="Ex : Ministère des Affaires étrangères — Nom, Ministère de l'Intérieur — Nom, ..." style="width:100%;min-height:120px;resize:vertical">${inst.government?.details || ''}</textarea>
+        </div>
+
+        <div style="font-family:var(--serif);font-size:15px;color:var(--text);margin-bottom:12px">Coalitions membres :</div>
+        <div id="govCoalitionPicker" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:20px">
+          ${inst.coalitions.map(c => {
+            const cSeats = coalSeats[c.id] || { chambre: 0, senat: 0 };
+            return `
+            <div class="gov-coal-card" id="govcard_${c.id}" onclick="toggleGovCoal('${c.id}')"
+              style="background:var(--bg3);border:2px solid var(--border);border-radius:6px;padding:14px;cursor:pointer;transition:all .15s;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+                <span class="dot" style="background:${c.color};width:13px;height:13px"></span>
+                <strong style="color:var(--text);font-family:var(--serif)">${c.name}</strong>
+                <span style="font-family:var(--mono);font-size:10px;color:var(--text3)">${c.short}</span>
+              </div>
+              <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">
+                ${cSeats.chambre} sièges Chambre · ${cSeats.senat} Sénat
+              </div>
+              <div style="margin-top:8px;font-size:11px;color:var(--text3)" id="govcheck_${c.id}">○ Non sélectionné</div>
+            </div>`;
+          }).join('')}
+        </div>
+
+        <!-- Live preview -->
+        <div id="govPreview" style="background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:16px;margin-bottom:16px">
+          <div style="font-family:var(--serif);font-size:14px;color:var(--text);margin-bottom:12px">Aperçu de la coalition gouvernementale</div>
+          <div class="grid2">
+            <div>
+              <div style="color:var(--text3);font-size:10px;font-family:var(--mono);margin-bottom:6px">CHAMBRE DES PEUPLES — majorité ${majChambre}</div>
+              <div id="govChambreBar" class="bar-row">
+                <div class="bar-label"><span id="govChambreLabel" style="font-family:var(--mono)">0 sièges</span><span id="govChambreMaj"></span></div>
+                <div class="bar-track" style="height:12px"><div id="govChambreFill" class="bar-fill" style="width:0%;background:var(--gold)"></div></div>
+              </div>
+            </div>
+            <div>
+              <div style="color:var(--text3);font-size:10px;font-family:var(--mono);margin-bottom:6px">SÉNAT DES NATIONS — majorité ${majSenat}</div>
+              <div id="govSenatBar" class="bar-row">
+                <div class="bar-label"><span id="govSenatLabel" style="font-family:var(--mono)">0 sièges</span><span id="govSenatMaj"></span></div>
+                <div class="bar-track" style="height:12px"><div id="govSenatFill" class="bar-fill" style="width:0%;background:var(--gold)"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="validateGovernment()">⚑ Valider le gouvernement</button>
+      </div>
+    </div>
+  `;
+
+  // Init with saved selections if any pending
+  selectedGovCoals = new Set(inst.government?.coalitionIds || []);
+  selectedGovCoals.forEach(id => markGovCoal(id, true));
+  updateGovPreview();
+}
+
+let selectedGovCoals = new Set();
+
+function toggleGovCoal(id) {
+  if (selectedGovCoals.has(id)) {
+    selectedGovCoals.delete(id);
+    markGovCoal(id, false);
+  } else {
+    selectedGovCoals.add(id);
+    markGovCoal(id, true);
+  }
+  updateGovPreview();
+}
+
+function markGovCoal(id, selected) {
+  const inst = getInstance(); if (!inst) return;
+  const card = document.getElementById('govcard_' + id);
+  const check = document.getElementById('govcheck_' + id);
+  const coal = inst.coalitions.find(c => c.id === id);
+  if (!card || !coal) return;
+  if (selected) {
+    card.style.border = `2px solid ${coal.color}`;
+    card.style.background = coal.color + '18';
+    if (check) check.innerHTML = `<span style="color:${coal.color}">● Dans le gouvernement</span>`;
+  } else {
+    card.style.border = '2px solid var(--border)';
+    card.style.background = 'var(--bg3)';
+    if (check) check.innerHTML = `<span style="color:var(--text3)">○ Non sélectionné</span>`;
+  }
+}
+
+function updateGovPreview() {
+  const inst = getInstance(); if (!inst) return;
+  const coalSeats = computeCoalSeats(inst);
+  const totalChambre = 1140;
+  const totalSenat = senatTotal(inst);
+  const majChambre = Math.ceil(totalChambre / 2) + 1;
+  const majSenat = Math.ceil(totalSenat / 2) + 1;
+
+  let govChambre = 0, govSenat = 0;
+  selectedGovCoals.forEach(id => {
+    govChambre += coalSeats[id]?.chambre || 0;
+    govSenat += coalSeats[id]?.senat || 0;
+  });
+
+  const pctC = Math.min(100, (govChambre / totalChambre * 100)).toFixed(1);
+  const pctS = Math.min(100, (govSenat / totalSenat * 100)).toFixed(1);
+  const hasMajC = govChambre >= majChambre;
+  const hasMajS = govSenat >= majSenat;
+
+  const el = (id) => document.getElementById(id);
+  if (!el('govChambreLabel')) return;
+
+  el('govChambreLabel').textContent = `${govChambre} sièges (${pctC}%)`;
+  el('govChambreMaj').innerHTML = hasMajC
+    ? `<span style="color:var(--green)">✓ Majorité</span>`
+    : `<span style="color:var(--red)">✗ ${majChambre - govChambre} manquants</span>`;
+  el('govChambreFill').style.width = pctC + '%';
+  el('govChambreFill').style.background = hasMajC ? 'var(--green)' : 'var(--red)';
+
+  el('govSenatLabel').textContent = `${govSenat} sièges (${pctS}%)`;
+  el('govSenatMaj').innerHTML = hasMajS
+    ? `<span style="color:var(--green)">✓ Majorité</span>`
+    : `<span style="color:var(--red)">✗ ${majSenat - govSenat} manquants</span>`;
+  el('govSenatFill').style.width = pctS + '%';
+  el('govSenatFill').style.background = hasMajS ? 'var(--green)' : 'var(--red)';
+}
+
+function validateGovernment() {
+  if (currentRole !== 'admin') return;
+  const inst = getInstance(); if (!inst) return;
+  if (selectedGovCoals.size === 0) return alert('Sélectionnez au moins une coalition.');
+  const pm = document.getElementById('govPM')?.value.trim() || '';
+  const details = document.getElementById('govDetails')?.value.trim() || '';
+  inst.government = {
+    coalitionIds: [...selectedGovCoals],
+    pm,
+    details,
+    validatedAt: new Date().toISOString(),
+  };
+  saveState();
+  renderGovernmentView();
+}
+
+function renderGovernmentView() {
+  const inst = getInstance(); if (!inst) return;
+  const el = document.getElementById('governmentContent');
+  const gov = inst.government;
+  if (!gov) { renderGovernmentBuilder(); return; }
+
+  const coalSeats = computeCoalSeats(inst);
+  const totalChambre = 1140;
+  const totalSenat = senatTotal(inst);
+  const majChambre = Math.ceil(totalChambre / 2) + 1;
+  const majSenat = Math.ceil(totalSenat / 2) + 1;
+
+  let govChambre = 0, govSenat = 0;
+  gov.coalitionIds.forEach(id => {
+    govChambre += coalSeats[id]?.chambre || 0;
+    govSenat += coalSeats[id]?.senat || 0;
+  });
+
+  const govCoals = gov.coalitionIds.map(id => inst.coalitions.find(c => c.id === id)).filter(Boolean);
+  const oppCoals = inst.coalitions.filter(c => !gov.coalitionIds.includes(c.id));
+  const hasMajC = govChambre >= majChambre;
+  const hasMajS = govSenat >= majSenat;
+
+  el.innerHTML = `
+    <div class="card" style="margin-bottom:16px;border-top:3px solid var(--gold)">
+      <div class="card-header">
+        <span class="card-title">⚑ Gouvernement — ${inst.year}</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-sm" onclick="inst_resetGov()">✎ Modifier</button>
+        </div>
+      </div>
+      <div class="card-body">
+        ${gov.pm ? `<div style="font-family:var(--serif);font-size:18px;color:var(--gold);margin-bottom:4px">${gov.pm}</div><div style="color:var(--text3);font-size:11px;margin-bottom:16px">Premier Ministre</div>` : ''}
+
+        ${gov.details ? `
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:14px;margin-bottom:20px">
+            <div style="color:var(--text3);font-size:10px;font-family:var(--mono);margin-bottom:8px;letter-spacing:.06em">COMPOSITION DU GOUVERNEMENT</div>
+            <div style="color:var(--text2);font-size:13px;white-space:pre-wrap;line-height:1.7">${gov.details}</div>
+          </div>
+        ` : ''}
+
+        <div class="grid2" style="margin-bottom:20px">
+          <div class="stat-box" style="border-color:${hasMajC ? 'rgba(76,172,106,.4)' : 'rgba(201,76,76,.3)'}">
+            <div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:4px">CHAMBRE DES PEUPLES</div>
+            <div class="stat-val" style="color:${hasMajC ? 'var(--green)' : 'var(--red)'}">${govChambre}<span style="font-size:14px;color:var(--text3)"> / ${totalChambre}</span></div>
+            <div style="margin-top:6px;font-size:12px;color:${hasMajC ? 'var(--green)' : 'var(--red)'}">
+              ${hasMajC ? '✓ Majorité absolue' : `✗ Minoritaire — ${majChambre - govChambre} sièges manquants`}
+            </div>
+            <div class="bar-track" style="margin-top:8px;height:8px">
+              <div class="bar-fill" style="width:${(govChambre/totalChambre*100).toFixed(1)}%;background:${hasMajC ? 'var(--green)' : 'var(--red)'}"></div>
+            </div>
+          </div>
+          <div class="stat-box" style="border-color:${hasMajS ? 'rgba(76,172,106,.4)' : 'rgba(201,76,76,.3)'}">
+            <div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:4px">SÉNAT DES NATIONS</div>
+            <div class="stat-val" style="color:${hasMajS ? 'var(--green)' : 'var(--red)'}">${govSenat}<span style="font-size:14px;color:var(--text3)"> / ${totalSenat}</span></div>
+            <div style="margin-top:6px;font-size:12px;color:${hasMajS ? 'var(--green)' : 'var(--red)'}">
+              ${hasMajS ? '✓ Majorité absolue' : `✗ Minoritaire — ${majSenat - govSenat} sièges manquants`}
+            </div>
+            <div class="bar-track" style="margin-top:8px;height:8px">
+              <div class="bar-fill" style="width:${(govSenat/totalSenat*100).toFixed(1)}%;background:${hasMajS ? 'var(--green)' : 'var(--red)'}"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div>
+            <div style="font-family:var(--serif);font-size:14px;color:var(--text);margin-bottom:10px">Coalitions gouvernementales</div>
+            ${govCoals.map(c => {
+              const cs = coalSeats[c.id] || { chambre: 0, senat: 0 };
+              const parties = inst.parties.filter(p => p.coalitionId === c.id);
+              return `<div style="border:1px solid ${c.color}55;border-left:4px solid ${c.color};border-radius:5px;padding:12px;margin-bottom:8px;background:${c.color}0d">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                  <span class="dot" style="background:${c.color}"></span>
+                  <strong style="color:var(--text);font-family:var(--serif)">${c.name}</strong>
+                </div>
+                <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">${cs.chambre} Chambre · ${cs.senat} Sénat · ${parties.length} parti(s)</div>
+              </div>`;
+            }).join('')}
+          </div>
+          <div>
+            <div style="font-family:var(--serif);font-size:14px;color:var(--text);margin-bottom:10px">Opposition</div>
+            ${oppCoals.length === 0 ? '<div class="empty">Gouvernement d\'union nationale</div>' : oppCoals.map(c => {
+              const cs = coalSeats[c.id] || { chambre: 0, senat: 0 };
+              return `<div style="border:1px solid var(--border);border-left:4px solid ${c.color};border-radius:5px;padding:12px;margin-bottom:8px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                  <span class="dot" style="background:${c.color}"></span>
+                  <strong style="color:var(--text2);font-family:var(--serif)">${c.name}</strong>
+                </div>
+                <div style="font-family:var(--mono);font-size:11px;color:var(--text3)">${cs.chambre} Chambre · ${cs.senat} Sénat</div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function inst_resetGov() {
+  if (currentRole !== 'admin') return;
+  const inst = getInstance(); if (!inst) return;
+  inst.government = null;
+  selectedGovCoals = new Set();
+  saveState();
+  renderGovernmentBuilder();
+}
+
+function computeCoalSeats(inst) {
+  const result = {};
+  inst.coalitions.forEach(c => { result[c.id] = { chambre: 0, senat: 0 }; });
+  result['_none'] = { chambre: 0, senat: 0 };
+
+  if (inst.legislative) {
+    Object.values(inst.legislative.results).forEach(rRes => {
+      Object.entries(rRes).forEach(([pId, res]) => {
+        const party = inst.parties.find(p => p.id === pId);
+        const key = party?.coalitionId || '_none';
+        if (result[key]) {
+          result[key].chambre += res.seats_chambre;
+          result[key].senat += res.seats_senat;
+        }
+      });
+    });
+  } else {
+    // Estimate from seat map and party counts
+    const seatMap = getChambreSeatMap(inst);
+    inst.regions.forEach(r => {
+      const rParties = inst.parties.filter(p => p.regionId === r.id);
+      const coalCount = {};
+      rParties.forEach(p => {
+        const key = p.coalitionId || '_none';
+        coalCount[key] = (coalCount[key] || 0) + 1;
+      });
+      const total = Object.values(coalCount).reduce((a, b) => a + b, 0);
+      if (total === 0) return;
+      const chambre = seatMap[r.id] || 0;
+      Object.entries(coalCount).forEach(([key, n]) => {
+        if (result[key]) {
+          result[key].chambre += Math.round(chambre * n / total);
+          result[key].senat += Math.round(10 * n / total);
+        }
+      });
+    });
+  }
+  return result;
+}
+
+// ════════════════════════════════════════════
+// FIREBASE  — push/pull manuel uniquement
+// Pas de sync automatique = pas de race condition
+// ════════════════════════════════════════════
+
+let db = null;
+
+function setSyncStatus(status, label) {
+  const el = document.getElementById('syncStatus');
+  const lbl = document.getElementById('syncLabel');
+  if (!el) return;
+  el.className = status;
+  lbl.textContent = label;
+}
+
+async function initFirebase() {
+  try {
+    // App already initialized in INIT block — just get Firestore reference
+    db = firebase.firestore();
+    setSyncStatus('synced', '☁ connecté');
+  } catch (err) {
+    console.error('[Kanata] Firebase Firestore error:', err);
+    setSyncStatus('error', 'erreur Firebase');
+    db = null;
+  }
+}
+
+// ── PUSH : local → Firestore ─────────────────────────────────────────
+async function fbManualSave() {
+  if (!db) { alert('Firebase non connecté.'); return; }
+  setSyncStatus('syncing', 'sauvegarde…');
+  try {
+    state._updatedAt = Date.now();
+    // Firestore doc limit ~1 MB. We store the full state as one document.
+    const payload = JSON.parse(JSON.stringify(state));
+    await db.collection('kanata').doc('state').set(payload);
+    // Also update localStorage
+    localStorage.setItem('kanata_state', JSON.stringify(state));
+    setSyncStatus('synced', 'sauvegardé ✓');
+    setTimeout(() => setSyncStatus('synced', '☁ connecté'), 2000);
+  } catch (err) {
+    console.error('[Kanata] Save error:', err);
+    setSyncStatus('error', 'erreur save');
+    alert('Erreur lors de la sauvegarde Firebase:\n' + err.message);
+  }
+}
+
+// ── PULL : Firestore → local ─────────────────────────────────────────
+async function fbManualLoad() {
+  if (!db) { alert('Firebase non connecté.'); return; }
+  if (!confirm('Charger depuis Firebase ?\nVos données locales seront remplacées par celles du serveur.')) return;
+  setSyncStatus('syncing', 'chargement…');
+  try {
+    const snap = await db.collection('kanata').doc('state').get();
+    if (!snap.exists || !snap.data()?.instances?.length) {
+      setSyncStatus('synced', '☁ connecté');
+      alert('Aucune donnée trouvée sur Firebase.');
+      return;
+    }
+    state = snap.data();
+    localStorage.setItem('kanata_state', JSON.stringify(state));
+    renderInstanceBar();
+    populateRegionFilter();
+    populateRegionalSelect();
+    renderAll();
+    setSyncStatus('synced', 'chargé ✓');
+    setTimeout(() => setSyncStatus('synced', '☁ connecté'), 2000);
+  } catch (err) {
+    console.error('[Kanata] Load error:', err);
+    setSyncStatus('error', 'erreur load');
+    alert('Erreur lors du chargement Firebase:\n' + err.message);
+  }
+}
+
+// ════════════════════════════════════════════
+// AUTH & LOGIN
+// ════════════════════════════════════════════
+
+let currentRole = null; // null | 'admin' | 'visitor'
+
+function switchLoginTab(tab) {
+  const visitorMain = document.getElementById('panel-visitor-main');
+  const adminPanel  = document.getElementById('panel-admin');
+  if (tab === 'admin') {
+    if (visitorMain) visitorMain.style.display = 'none';
+    if (adminPanel)  { adminPanel.style.display = 'block'; document.getElementById('loginUser')?.focus(); }
+    setLoginError('');
+  } else {
+    if (visitorMain) visitorMain.style.display = 'block';
+    if (adminPanel)  adminPanel.style.display  = 'none';
+  }
+}
+
+function setLoginError(msg) {
+  const el = document.getElementById('loginError');
+  el.textContent = msg;
+  el.classList.toggle('visible', !!msg);
+}
+
+// ── Credentials ───────────────────────────────────────────────────────
+const ADMIN_USER = 'capouhccino';
+// (password checked inline in doLogin)
+
+async function doLogin() {
+  const user = document.getElementById('loginUser').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPass').value;
+  if (!user || !pass) { setLoginError('Identifiant et mot de passe requis.'); return; }
+
+  if (user === 'capouhccino' && pass === 'Kanata2061') {
+    sessionStorage.setItem('kanata_role', 'admin');
+    enterAdminMode();
+  } else {
+    setLoginError('Identifiant ou mot de passe incorrect.');
+  }
+}
+
+function enterVisitorMode() {
+  currentRole = 'visitor';
+  sessionStorage.removeItem('kanata_role');
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.body.classList.add('read-only');
+  document.getElementById('visitBadge').style.display = 'inline-block';
+  document.getElementById('adminBadge').style.display = 'none';
+  bootApp();
+}
+
+function enterAdminMode() {
+  currentRole = 'admin';
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.body.classList.remove('read-only');
+  document.getElementById('visitBadge').style.display = 'none';
+  document.getElementById('adminBadge').style.display = 'inline-block';
+  bootApp();
+}
+
+function doLogout() {
+  if (!confirm('Se déconnecter ?')) return;
+  sessionStorage.removeItem('kanata_role');
+  currentRole = null;
+  window.location.reload();
+}
+
+// ════════════════════════════════════════════
+// APP BOOT  (called after auth is resolved)
+// ════════════════════════════════════════════
+
+function bootApp() {
+  loadState();
+  if (state.instances.length === 0) {
+    const inst = newInstanceData('2035');
+    state.instances.push(inst);
+    state.currentInstance = inst.id;
+    if (currentRole === 'admin') saveState();
+  }
+  renderInstanceBar();
+  populateRegionFilter();
+  populateRegionalSelect();
+  renderDashboard();
+  document.getElementById('nav-export').onclick = function() { exportAll(); };
+  initFirebase();
+}
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+
+(function() {
+  // Apply saved theme immediately (before any rendering)
+  applyTheme();
+
+  // Init Firebase (for Firestore only — no Auth used)
+  try {
+    if (!firebase.apps.length) firebase.initializeApp({
+      apiKey: "AIzaSyBO0ApU2VVQg0-OYmcqOwkS3KHwD90X5Oc",
+      authDomain: "kanata-elections.firebaseapp.com",
+      projectId: "kanata-elections",
+      storageBucket: "kanata-elections.firebasestorage.app",
+      messagingSenderId: "1036358926807",
+      appId: "1:1036358926807:web:0f5b5c0e27337ac71b8b92",
+      measurementId: "G-SL9XG5SQME"
+    });
+  } catch(e) { console.error('Firebase init error:', e); }
+
+  // Check for persisted session
+  const savedRole = sessionStorage.getItem('kanata_role');
+  if (savedRole === 'admin') {
+    enterAdminMode();
+    return;
+  }
+
+  // Show login screen — attach Enter key handler
+  document.getElementById('loginPass')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') doLogin();
+  });
+  document.getElementById('loginUser')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('loginPass')?.focus();
+  });
+})();
+</script>
+</body>
+</html>
