@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -664,7 +665,8 @@ function getCoalitionColor(inst, coalitionId) {
 }
 
 function saveState() {
-  // Always write to localStorage as cache
+  // Stamp a monotonically-increasing timestamp so sync can resolve conflicts
+  state._updatedAt = Date.now();
   try { localStorage.setItem('kanata_state', JSON.stringify(state)); } catch(e) {}
   // Push to Firestore (debounced, non-blocking)
   if (typeof debouncedPush === 'function') debouncedPush();
@@ -2801,13 +2803,14 @@ function computeCoalSeats(inst) {
 }
 
 // ════════════════════════════════════════════
-// FIREBASE PERSISTENCE
+// FIREBASE PERSISTENCE  — safe sync
 // ════════════════════════════════════════════
 
 let db = null;
 let fbUnsubscribe = null;
+let isPushing = false;   // true while we're writing to Firestore, so we ignore the echo snapshot
 
-// ── Hardcoded Firebase config ──────────────────────────────────────────
+// ── Hardcoded Firebase config ─────────────────────────────────────────
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBO0ApU2VVQg0-OYmcqOwkS3KHwD90X5Oc",
   authDomain: "kanata-elections.firebaseapp.com",
@@ -2831,11 +2834,47 @@ async function initFirebase() {
     if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     db = firebase.firestore();
     setSyncStatus('syncing', 'connexion…');
-    await db.collection('kanata').doc('state').get();
-    setSyncStatus('synced', 'connecté');
+
+    // ── First load: compare local vs remote, keep most recent ──────────
+    const snap = await db.collection('kanata').doc('state').get();
+
+    if (snap.exists) {
+      const remote = snap.data();
+      const remoteTs = remote?._updatedAt || 0;
+      const localTs  = state._updatedAt   || 0;
+
+      if (remoteTs > localTs && remote.instances?.length > 0) {
+        // Firestore is newer — use it
+        console.log('[Kanata] Firestore plus récent, chargement distant.');
+        state = remote;
+        try { localStorage.setItem('kanata_state', JSON.stringify(state)); } catch(e) {}
+        renderInstanceBar();
+        populateRegionFilter();
+        populateRegionalSelect();
+        renderPage(currentPage);
+      } else if (localTs >= remoteTs && state.instances?.length > 0) {
+        // Local is same age or newer — push local up to Firestore
+        console.log('[Kanata] Local plus récent ou égal, push vers Firestore.');
+        await pushToFirebaseNow();
+      } else if (!remote.instances?.length && state.instances?.length > 0) {
+        // Remote is empty, local has data — push local
+        console.log('[Kanata] Firestore vide, push du local.');
+        await pushToFirebaseNow();
+      }
+      // else: both empty, nothing to do
+    } else {
+      // Document doesn't exist yet — push whatever we have locally
+      if (state.instances?.length > 0) {
+        console.log('[Kanata] Firestore inexistant, push initial.');
+        await pushToFirebaseNow();
+      }
+    }
+
+    setSyncStatus('synced', 'synchronisé');
     startRealtimeSync();
+
   } catch (err) {
-    console.error('Firebase init error:', err);
+    console.error('[Kanata] Firebase init error:', err);
     setSyncStatus('error', 'erreur Firebase');
     db = null;
   }
@@ -2844,46 +2883,63 @@ async function initFirebase() {
 function startRealtimeSync() {
   if (fbUnsubscribe) fbUnsubscribe();
   if (!db) return;
+
   fbUnsubscribe = db.collection('kanata').doc('state')
     .onSnapshot(snap => {
-      if (snap.exists) {
-        const remote = snap.data();
-        if (remote && remote.instances) {
-          const localJson = JSON.stringify(state);
-          const remoteJson = JSON.stringify(remote);
-          if (localJson !== remoteJson) {
-            state = remote;
-            try { localStorage.setItem('kanata_state', remoteJson); } catch(e) {}
-            renderInstanceBar();
-            populateRegionFilter();
-            populateRegionalSelect();
-            renderPage(currentPage);
-          }
-        }
+
+      // Ignore snapshots triggered by our own writes
+      if (isPushing) { setSyncStatus('synced', 'synchronisé'); return; }
+
+      if (!snap.exists) { setSyncStatus('synced', 'synchronisé'); return; }
+
+      const remote = snap.data();
+      if (!remote?.instances?.length) { setSyncStatus('synced', 'synchronisé'); return; }
+
+      const remoteTs = remote._updatedAt || 0;
+      const localTs  = state._updatedAt  || 0;
+
+      // Only apply remote if it is strictly newer than what we have
+      if (remoteTs > localTs) {
+        console.log('[Kanata] Snapshot reçu plus récent, application.');
+        state = remote;
+        try { localStorage.setItem('kanata_state', JSON.stringify(state)); } catch(e) {}
+        renderInstanceBar();
+        populateRegionFilter();
+        populateRegionalSelect();
+        renderPage(currentPage);
+      } else {
+        console.log('[Kanata] Snapshot reçu mais local est plus récent ou égal — ignoré.');
       }
+
       setSyncStatus('synced', 'synchronisé');
+
     }, err => {
-      console.error('Firestore sync error:', err);
+      console.error('[Kanata] Firestore sync error:', err);
       setSyncStatus('error', 'erreur sync');
     });
 }
 
-async function pushToFirebase() {
+async function pushToFirebaseNow() {
   if (!db) return;
+  isPushing = true;
   setSyncStatus('syncing', 'sauvegarde…');
   try {
-    await db.collection('kanata').doc('state').set(JSON.parse(JSON.stringify(state)));
+    const payload = JSON.parse(JSON.stringify(state)); // strip undefined
+    await db.collection('kanata').doc('state').set(payload);
     setSyncStatus('synced', 'synchronisé');
   } catch (err) {
-    console.error('Firestore write error:', err);
+    console.error('[Kanata] Firestore write error:', err);
     setSyncStatus('error', 'erreur écriture');
+  } finally {
+    // Reset flag after a short delay (Firestore may deliver the echo snapshot slightly late)
+    setTimeout(() => { isPushing = false; }, 1500);
   }
 }
 
 let fbPushTimer = null;
 function debouncedPush() {
   clearTimeout(fbPushTimer);
-  fbPushTimer = setTimeout(() => pushToFirebase(), 800);
+  fbPushTimer = setTimeout(() => pushToFirebaseNow(), 1000);
 }
 
 // ════════════════════════════════════════════
